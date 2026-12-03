@@ -1,0 +1,17 @@
+{
+  "name": "DUKASURE",
+  "short_name": "DUKASURE",
+  "description": "Shop like a marketplace. Pay with confidence. Sell with trust.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F6F2",
+  "theme_color": "#174A3B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

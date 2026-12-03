@@ -1,6 +1,6 @@
 import { BadgeCheck } from 'lucide-react'
 import type { Vendor } from '@/data/catalog'
-import { useT } from '@/store/AppState'
+import { useApp, useT } from '@/store/AppState'
 
 export function VerifiedMark({ compact = false }: { compact?: boolean }) {
   const t = useT()
@@ -28,7 +28,8 @@ export function TrustScore({ score }: { score: number }) {
 }
 
 export function VendorMarks({ vendor, compact = false }: { vendor: Vendor; compact?: boolean }) {
-  if (vendor.status !== 'verified') return <PendingMark />
+  const { vendors } = useApp()
+  if ((vendors[vendor.id]?.status ?? vendor.status) !== 'verified') return <PendingMark />
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <VerifiedMark compact={compact} />

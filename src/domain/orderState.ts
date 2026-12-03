@@ -67,7 +67,7 @@ export type OrderEvent =
   | { type: 'confirm_handover'; otp: string }
   | { type: 'release'; source: 'buyer' | 'auto' }
   | { type: 'open_dispute'; reason: string }
-  | { type: 'resolve'; favor: 'vendor' | 'buyer' }
+  | { type: 'resolve'; favor: 'vendor' | 'buyer'; reason?: string }
 
 export type TransitionError =
   | 'payment_failed'
@@ -240,11 +240,12 @@ export function applyEvent(order: OrderRecord, event: OrderEvent, at: string): T
     }
     case 'resolve': {
       if (order.status !== 'disputed') return fail(order, 'not_disputed')
+      const reason = event.reason?.trim()
       if (event.favor === 'vendor') {
         if (order.releaseCount > 0) return fail(order, 'already_released')
         return {
           ok: true,
-          order: move(order, 'released', at, 'resolution_vendor', {
+          order: move(order, 'released', at, reason ? `resolution_vendor: ${reason}` : 'resolution_vendor', {
             financial: true,
             patch: { disputeOpen: false, releaseCount: order.releaseCount + 1 },
           }),
@@ -252,7 +253,7 @@ export function applyEvent(order: OrderRecord, event: OrderEvent, at: string): T
       }
       return {
         ok: true,
-        order: move(order, 'refunded', at, 'resolution_buyer', {
+        order: move(order, 'refunded', at, reason ? `resolution_buyer: ${reason}` : 'resolution_buyer', {
           financial: true,
           patch: { disputeOpen: false },
         }),

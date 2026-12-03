@@ -1,0 +1,207 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, BadgeCheck, CircleDollarSign, ClipboardCheck, ShieldCheck } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Banner, EmptyState } from '@/components/ui/Feedback'
+import { getVendor } from '@/data/catalog'
+import { formatKes, formatWhen } from '@/lib/format'
+import { useApp, useT } from '@/store/AppState'
+import { DemoNotice, PageTitle, Panel, StatePill, StatCard } from '@/app/shared'
+
+function paymentState(status: string) {
+  if (status === 'pending_payment') return { label: 'Pending', tone: 'warning' as const }
+  if (status === 'refunded') return { label: 'Refunded', tone: 'neutral' as const }
+  if (status === 'released') return { label: 'Released', tone: 'success' as const }
+  if (status === 'disputed') return { label: 'Held · disputed', tone: 'error' as const }
+  return { label: 'Held', tone: 'success' as const }
+}
+
+export function AdminOverviewPage() {
+  const { orders, vendors } = useApp()
+  const t = useT()
+  const pendingVendors = Object.values(vendors).filter((vendor) => ['pending', 'unverified'].includes(vendor.status)).length
+  const held = orders.filter((order) => !['pending_payment', 'released', 'refunded'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0)
+  const disputed = orders.filter((order) => order.status === 'disputed').length
+  const released = orders.filter((order) => order.status === 'released').reduce((sum, order) => sum + order.amountKes, 0)
+  return (
+    <div>
+      <PageTitle eyebrow="Operations" title="Trust & safety overview" description="Review sample platform activity and keep protected transactions moving fairly." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t('pendingVendors')} value={String(pendingVendors)} detail="Seller reviews awaiting action" icon={ClipboardCheck} />
+        <StatCard label={t('heldFunds')} value={formatKes(held)} detail="Held or in an open dispute" icon={ShieldCheck} />
+        <StatCard label={t('openDisputes')} value={String(disputed)} detail="Require human review" icon={AlertTriangle} />
+        <StatCard label={t('transactions')} value={String(orders.length)} detail={`${formatKes(released)} released in demo data`} icon={CircleDollarSign} />
+      </div>
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('verification')}</h2><Link to="/operations/verification" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
+          {Object.entries(vendors).filter(([, state]) => state.status !== 'verified').map(([id, state]) => {
+            const vendor = getVendor(id)
+            return vendor ? <div key={id} className="mt-3 flex items-center justify-between gap-3 rounded-control bg-canvas p-3"><div><p className="font-medium">{vendor.name}</p><p className="text-xs text-muted">{state.status === 'rejected' ? 'Rejected · resubmission required' : t('pendingReview')}</p></div><StatePill tone={state.status === 'rejected' ? 'error' : 'warning'}>{state.status}</StatePill></div> : null
+          })}
+        </Panel>
+        <Panel>
+          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('openDisputes')}</h2><Link to="/operations/disputes" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
+          {orders.filter((order) => order.status === 'disputed').length ? orders.filter((order) => order.status === 'disputed').map((order) => <Link key={order.id} to="/operations/disputes" className="mt-3 flex items-center justify-between rounded-control bg-alert p-3"><span className="font-medium">{order.id}</span><span className="text-sm text-alert-ink">{order.disputeReason?.split(':')[0]}</span></Link>) : <p className="mt-3 text-sm text-muted">{t('noDisputes')}</p>}
+        </Panel>
+      </div>
+      <div className="mt-4"><DemoNotice>These counts are derived from local sample records. Administrative decisions and permissions must be enforced and audited by a trusted backend before launch.</DemoNotice></div>
+    </div>
+  )
+}
+
+export function AdminVerificationPage() {
+  const { vendors, setVendorReview } = useApp()
+  const t = useT()
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const queue = Object.entries(vendors).filter(([, state]) => state.status !== 'verified')
+
+  function decide(id: string, decision: 'verified' | 'pending' | 'rejected') {
+    const reason = reasons[id]?.trim() ?? ''
+    if (decision !== 'verified' && reason.length < 8) return setError(`Add a review note of at least 8 characters for ${getVendor(id)?.name ?? id}.`)
+    setVendorReview(id, decision, reason || 'Approved after sample document review.')
+    setMessage(`${getVendor(id)?.name ?? id}: ${decision === 'verified' ? 'verified' : decision === 'rejected' ? 'rejected; resubmission required' : 'additional information requested'}.`)
+    setError('')
+  }
+
+  return (
+    <div>
+      <PageTitle title={t('verification')} description="Review submitted seller information and record a reason for every non-approval decision." />
+      {message ? <Banner>{message}</Banner> : null}
+      {error ? <Banner tone="alert">{error}</Banner> : null}
+      {queue.length ? <div className="space-y-4">{queue.map(([id, state]) => {
+        const vendor = getVendor(id)
+        if (!vendor) return null
+        return (
+          <Panel key={id}>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{vendor.name}</h2><p className="mt-1 text-sm text-muted">{vendor.owner} · {vendor.city} · Since {vendor.since}</p></div><StatePill tone={state.status === 'rejected' ? 'error' : 'warning'}>{state.status}</StatePill></div>
+            <p className="mt-3 text-sm leading-6">{vendor.bio.en}</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-control bg-canvas p-3"><p className="text-xs font-medium uppercase tracking-wide text-muted">Identity evidence</p><p className="mt-1 text-sm">Not stored in this preview</p></div>
+              <div className="rounded-control bg-canvas p-3"><p className="text-xs font-medium uppercase tracking-wide text-muted">Business evidence</p><p className="mt-1 text-sm">Not stored in this preview</p></div>
+            </div>
+            <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Review note / decision reason</span><textarea rows={2} value={reasons[id] ?? state.note} onChange={(event) => setReasons((prev) => ({ ...prev, [id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Explain what is approved or what needs attention." /></label>
+            <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => decide(id, 'verified')}><BadgeCheck size={16} className="mr-1" />{t('approveVendor')}</Button><Button variant="secondary" onClick={() => decide(id, 'pending')}>{t('requestChanges')}</Button><Button variant="danger" onClick={() => decide(id, 'rejected')}>Reject application</Button></div>
+          </Panel>
+        )
+      })}</div> : <EmptyState title="Verification queue is clear" body="New vendor applications will appear here." />}
+      <p className="mt-4 text-xs leading-5 text-muted">Identity documents and selfies are intentionally not exposed in this UI. A production review queue must load them through permission-checked, short-lived access.</p>
+    </div>
+  )
+}
+
+export function AdminListingsPage() {
+  const { products, listings, setListingStatus } = useApp()
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const pending = products.filter((product) => listings[product.id]?.status === 'pending')
+  const other = products.filter((product) => ['rejected', 'archived'].includes(listings[product.id]?.status ?? ''))
+
+  function moderate(productId: string, status: 'approved' | 'rejected') {
+    const note = notes[productId]?.trim() ?? ''
+    if (status === 'rejected' && note.length < 8) return setError('Add a rejection reason of at least 8 characters.')
+    setListingStatus(productId, status, note || 'Approved after sample content review.')
+    setError('')
+  }
+
+  return (
+    <div>
+      <PageTitle title="Listing moderation" description="Approve or reject listings before they appear in buyer search." />
+      {error ? <Banner tone="alert">{error}</Banner> : null}
+      {pending.length ? <div className="space-y-3">{pending.map((product) => {
+        const vendor = getVendor(product.vendorId)
+        return (
+          <Panel key={product.id}>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{product.name.en}</h2><p className="mt-1 text-sm text-muted">{vendor?.name} · {formatKes(product.priceKes)} · {product.stock} in stock</p></div><StatePill tone="warning">Pending review</StatePill></div>
+            <p className="mt-3 text-sm leading-6">{product.description.en}</p>
+            <label className="mt-3 block"><span className="mb-2 block text-sm font-medium">Moderation note</span><textarea rows={2} value={notes[product.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [product.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" /></label>
+            <div className="mt-3 flex gap-2"><Button onClick={() => moderate(product.id, 'approved')}>Approve listing</Button><Button variant="danger" onClick={() => moderate(product.id, 'rejected')}>Reject listing</Button></div>
+          </Panel>
+        )
+      })}</div> : <EmptyState title="No listings awaiting moderation" body="New vendor listings will appear here before publication." />}
+      {other.length ? <Panel className="mt-5"><h2 className="font-display text-lg font-bold">Previously reviewed</h2><div className="mt-3 divide-y divide-line">{other.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{product.name.en}</p><p className="text-xs text-muted">{listings[product.id]?.note}</p></div><div className="flex items-center gap-2"><StatePill tone={listings[product.id]?.status === 'rejected' ? 'error' : 'neutral'}>{listings[product.id]?.status}</StatePill>{listings[product.id]?.status === 'rejected' ? <Button variant="secondary" onClick={() => setListingStatus(product.id, 'approved', 'Approved after resubmission.')}>Approve</Button> : null}</div></div>)}</div></Panel> : null}
+    </div>
+  )
+}
+
+export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boolean }) {
+  const { adminAudit, orders } = useApp()
+  const t = useT()
+  if (auditOnly) {
+    const entries = [
+      ...adminAudit.map((entry) => ({ id: entry.id, at: entry.at, target: `${entry.targetType}: ${entry.targetId}`, action: entry.action, reason: entry.reason })),
+      ...orders.flatMap((order) => order.audit.map((entry) => ({ id: entry.id, at: entry.at, target: order.id, action: `${entry.from} → ${entry.to}`, reason: entry.reason }))),
+    ].sort((a, b) => b.at.localeCompare(a.at))
+    return (
+      <div>
+        <PageTitle title={t('audit')} description="Local audit trail for seller/listing decisions and order state transitions." />
+        <Panel>
+          {entries.length ? <div className="space-y-3">{entries.map((entry) => <div key={entry.id} className="border-b border-line pb-3 last:border-0"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{entry.action}</p><p className="text-xs text-muted">{formatWhen(entry.at, 'en')}</p></div><p className="mt-1 text-sm text-muted">{entry.target} · {entry.reason || 'No note'}</p></div>)}</div> : <p className="text-sm text-muted">{t('auditBody')}</p>}
+        </Panel>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <PageTitle title={t('transactions')} description="Payment state is derived from the order state machine, not from client-side payment initiation." />
+      <Panel>
+        {orders.length ? <div className="space-y-3">{orders.map((order) => {
+          const payment = paymentState(order.status)
+          return <div key={order.id} className="grid gap-2 border-b border-line pb-3 last:border-0 sm:grid-cols-[1fr_1fr_auto] sm:items-center"><div><p className="font-semibold">{order.id}</p><p className="mt-1 text-xs text-muted">{order.address.name} · {order.mpesaPhone} · {formatWhen(order.createdAt, 'en')}</p></div><p className="text-sm text-muted">Order status: {order.status.replaceAll('_', ' ')}</p><div className="flex items-center justify-between gap-3 sm:justify-end"><span className="font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</span><StatePill tone={payment.tone}>{payment.label}</StatePill></div></div>
+        })}</div> : <p className="text-sm text-muted">{t('paymentsEmpty')}</p>}
+      </Panel>
+      <div className="mt-4"><DemoNotice>Refunds, payout execution, and M-Pesa callbacks are simulations only. Production money movement must be authorized and recorded server-side.</DemoNotice></div>
+    </div>
+  )
+}
+
+export function AdminDisputesPage() {
+  const { orders, apply } = useApp()
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const disputes = orders.filter((order) => order.status === 'disputed')
+  function resolve(orderId: string, favor: 'buyer' | 'vendor') {
+    const note = notes[orderId]?.trim() ?? ''
+    if (note.length < 10) return setError('Enter an explanation of at least 10 characters for the resolution.')
+    const result = apply(orderId, { type: 'resolve', favor, reason: note })
+    if (!result) setError('The selected order no longer exists.')
+    else if (!result.ok) setError(`Resolution not applied: ${result.error}`)
+    else setError('')
+  }
+  return (
+    <div>
+      <PageTitle title="Dispute cases" description="Review the order history and record a reason before resolving. Active disputes block automatic release." />
+      {error ? <Banner tone="alert">{error}</Banner> : null}
+      {disputes.length ? <div className="space-y-4">{disputes.map((order) => <Panel key={order.id}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{order.address.name} · {formatKes(order.amountKes)}</p></div><StatePill tone="error">{order.status}</StatePill></div>
+        <div className="mt-3 rounded-control bg-alert p-3 text-sm"><p className="font-medium">{order.disputeReason?.split(':')[0] ?? 'Reported issue'}</p><p className="mt-1 text-muted">{order.disputeReason?.split(':').slice(1).join(':').trim() || 'No extra details supplied.'}</p></div>
+        <p className="mt-3 text-xs text-muted">Opened: {formatWhen(order.audit.at(-1)?.at ?? order.createdAt, 'en')} · Target resolution: 48 hours</p>
+        <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Resolution explanation (required)</span><textarea rows={3} minLength={10} value={notes[order.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [order.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Summarize evidence reviewed and why this outcome is fair." /></label>
+        <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>
+      </Panel>)}</div> : <EmptyState title="No open disputes" body="New buyer reports will be listed here with their order timeline." />}
+    </div>
+  )
+}
+
+export function AdminUsersPage() {
+  const { vendors, orders } = useApp()
+  const t = useT()
+  const rows = [
+    { name: 'Jane Achieng', role: 'Buyer', contact: '0712 345 678', state: 'Preview account' },
+    ...Object.entries(vendors).map(([id, state]) => ({ name: getVendor(id)?.name ?? id, role: 'Vendor', contact: getVendor(id)?.city ?? '—', state: state.status })),
+    { name: 'Dukasure Operations', role: 'Operations', contact: 'Staff preview', state: 'Local-only role selector' },
+  ]
+  return (
+    <div>
+      <PageTitle title={t('users')} description="Sample directory records only. Contact details and identity evidence must be access-controlled in production." />
+      <Panel>
+        <p className="mb-3 text-sm text-muted">{t('usersBody')} · {orders.length} sample orders</p>
+        <div className="space-y-2">{rows.map((row) => <div key={`${row.role}-${row.name}`} className="grid gap-1 rounded-control bg-canvas p-3 sm:grid-cols-[1.2fr_0.7fr_1fr_1fr] sm:items-center"><span className="font-medium">{row.name}</span><span className="text-sm text-muted">{row.role}</span><span className="text-sm text-muted">{row.contact}</span><span className="text-xs text-muted">{row.state}</span></div>)}</div>
+      </Panel>
+      <div className="mt-4"><DemoNotice>Role switching is not authentication. This screen exposes no national ID numbers or uploaded documents.</DemoNotice></div>
+    </div>
+  )
+}

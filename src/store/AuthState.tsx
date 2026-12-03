@@ -59,16 +59,19 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     initializationFailed,
     signInWithEmail: async (email, password) => {
       const { auth, sdk } = await loadFirebaseAuth()
-      await sdk.signInWithEmailAndPassword(auth, email.trim(), password)
+      const credential = await sdk.signInWithEmailAndPassword(auth, email.trim(), password)
+      setUser(credential.user)
     },
     createAccount: async (name, email, password) => {
       const { auth, sdk } = await loadFirebaseAuth()
       const credential = await sdk.createUserWithEmailAndPassword(auth, email.trim(), password)
       await sdk.updateProfile(credential.user, { displayName: name.trim() })
+      setUser(credential.user)
     },
     signInWithGoogle: async () => {
       const { auth, sdk } = await loadFirebaseAuth()
-      await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider())
+      const credential = await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider())
+      setUser(credential.user)
     },
     resetPassword: async (email) => {
       const { auth, sdk } = await loadFirebaseAuth()

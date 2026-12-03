@@ -5,6 +5,7 @@ import {
   BadgeDollarSign,
   ClipboardCheck,
   LayoutDashboard,
+  LogIn,
   ListChecks,
   Package,
   Search,
@@ -62,11 +63,12 @@ function AuthRequired({ children }: { children: ReactNode }) {
   const t = useT()
   const location = useLocation()
   if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
-  return user ? children : <Navigate to="/sign-in" replace state={{ from: location.pathname }} />
+  return user ? children : <SignInPage returnTo={location.pathname} />
 }
 
 function AppFrame({ role }: { role: AppRole }) {
   const { activeVendorId, cart, locale, role: currentRole, setActiveVendorId, setLocale, setRole } = useApp()
+  const { loading: authLoading, user } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const nav = navByRole[role]
@@ -102,6 +104,12 @@ function AppFrame({ role }: { role: AppRole }) {
             <Link to="/cart" aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
               <ShoppingBag size={19} aria-hidden="true" />
               {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{cartCount}</span> : null}
+            </Link>
+          ) : null}
+          {!authLoading && !user ? (
+            <Link to="/sign-in" aria-label={t('signIn')} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:h-11 sm:border sm:border-line sm:px-3">
+              <LogIn size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">{t('signIn')}</span>
             </Link>
           ) : null}
           <select
@@ -228,7 +236,7 @@ function RoutedApp() {
         <Route path="orders/:orderId" element={<AuthRequired><OrderDetailPage /></AuthRequired>} />
         <Route path="payments" element={<AuthRequired><PaymentsPage /></AuthRequired>} />
         <Route path="profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
-        <Route path="sign-in" element={<SignInPage />} />
+        <Route path="sign-in" element={<><BuyerHome /><SignInPage returnTo="/" /></>} />
       </Route>
       <Route path="/vendor" element={<RoleGate role="vendor"><AuthRequired><VendorLayout /></AuthRequired></RoleGate>}>
         <Route index element={<VendorOverviewPage />} />

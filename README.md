@@ -17,10 +17,10 @@ The current project is a React, TypeScript, and Vite frontend. The marketplace d
 
 1. Create a Firebase project and register a web app.
 2. In Firebase Console, enable **Authentication → Sign-in method → Email/Password** and **Google**. Add your development and production hostnames to **Authentication → Settings → Authorized domains**.
-3. Copy `.env.example` to `.env.local` and replace its values with the Firebase web app's `apiKey`, `authDomain`, `projectId`, and `appId`.
+3. Copy `.env.example` to `.env.local` and replace its values with the Firebase web app's `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`, and `measurementId`.
 4. Restart the Vite server. The sign-in page supports Google popup sign-in, email/password registration and login, and password reset.
 
-The `VITE_FIREBASE_*` values are client-side Firebase configuration, not service-account credentials. Do not put Firebase Admin SDK keys or other private credentials in frontend environment variables. Firebase Authentication does not grant buyer/vendor/operations permissions; trusted role authorization and access to orders, payments, KYC, and disputes must be enforced by a backend.
+Firebase Analytics initializes when the SDK is supported by the browser and a measurement ID is configured. The `VITE_FIREBASE_*` values are client-side Firebase configuration, not service-account credentials. Do not put Firebase Admin SDK keys or other private credentials in frontend environment variables. Firebase Authentication does not grant buyer/vendor/operations permissions; trusted role authorization and access to orders, payments, KYC, and disputes must be enforced by a backend.
 
 ## Application structure
 

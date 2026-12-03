@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, Star, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, Star, Trash2, X } from 'lucide-react'
 import { ProductCard, ProductImage } from '@/components/commerce/ProductCard'
 import { OrderProgress } from '@/components/orders/OrderProgress'
 import { ProtectionCard } from '@/components/payments/ProtectionCard'
@@ -674,11 +674,11 @@ export function ProfilePage() {
   )
 }
 
-export function SignInPage() {
+export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
   const { configured, createAccount, initializationFailed, loading, resetPassword, signInWithEmail, signInWithGoogle, signOutUser, user } = useAuth()
+  const { setRole } = useApp()
   const t = useT()
   const navigate = useNavigate()
-  const location = useLocation()
   const [mode, setMode] = useState<'signIn' | 'register'>('signIn')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -686,10 +686,21 @@ export function SignInPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const returnTo = typeof location.state === 'object' && location.state !== null && 'from' in location.state
-    && typeof location.state.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//')
-    ? location.state.from
-    : '/profile'
+  function closeDialog() {
+    setRole('buyer')
+    navigate('/', { replace: true })
+  }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setRole('buyer')
+        navigate('/', { replace: true })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [navigate, setRole])
 
   function authError(reason: unknown) {
     const code = typeof reason === 'object' && reason !== null && 'code' in reason && typeof reason.code === 'string'
@@ -772,9 +783,15 @@ export function SignInPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg">
-      <PageTitle title={t('signIn')} description={t('authDescription')} />
-      <Panel>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="sign-in-title" className="my-auto w-full max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <h1 id="sign-in-title" className="font-display text-2xl font-bold">{t('signIn')}</h1>
+            <p className="mt-2 text-sm leading-6 text-muted">{t('authDescription')}</p>
+          </div>
+          <button type="button" aria-label={t('close')} onClick={closeDialog} className="grid h-11 w-11 shrink-0 place-items-center rounded-control text-muted hover:bg-soft hover:text-ink"><X size={20} aria-hidden="true" /></button>
+        </div>
         {!configured ? <Banner tone="alert" title={t('authConfigMissing')}>{t('authConfigHelp')}</Banner> : null}
         {initializationFailed ? <Banner tone="alert">{t('authInitializationFailed')}</Banner> : null}
         {user ? (
@@ -804,7 +821,7 @@ export function SignInPage() {
         )}
         {error ? <p role="alert" className="mt-3 text-sm text-alert-ink">{error}</p> : null}
         {message ? <p role="status" className="mt-3 text-sm text-primary">{message}</p> : null}
-      </Panel>
+      </section>
     </div>
   )
 }

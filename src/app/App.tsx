@@ -21,7 +21,6 @@ import { vendors as catalogVendors } from '@/data/catalog'
 import { BuyerHome, CartPage, CheckoutPage, ExplorePage, OrderDetailPage, OrdersPage, PaymentPage, PaymentsPage, ProductPage, ProfilePage, SignInPage, VendorProfilePage } from '@/app/BuyerPages'
 import { VendorAccountPage, VendorEarningsPage, VendorOrdersPage, VendorOverviewPage, VendorProductsPage } from '@/app/VendorPages'
 import { AdminDisputesPage, AdminListingsPage, AdminOverviewPage, AdminTransactionsPage, AdminVerificationPage, AdminUsersPage } from '@/app/OperationsPages'
-import { DemoNotice } from '@/app/shared'
 
 type AppRole = 'buyer' | 'vendor' | 'operations'
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean }
@@ -91,9 +90,6 @@ function AppFrame({ role }: { role: AppRole }) {
           <Link to={base} className="shrink-0 font-display text-base font-extrabold tracking-tight text-primary sm:text-xl">
             DUKASURE
           </Link>
-          <span className="hidden rounded-full bg-soft px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted sm:inline-flex">
-            Demo
-          </span>
           {role === 'buyer' ? (
             <Link to="/explore" className="ml-auto hidden h-10 max-w-md flex-1 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-sm text-muted sm:flex">
               <Search size={16} aria-hidden="true" />
@@ -140,11 +136,6 @@ function AppFrame({ role }: { role: AppRole }) {
       </header>
 
       <div className="mx-auto max-w-7xl sm:px-6">
-        <div className="px-4 pt-3 sm:px-0">
-          <DemoNotice>
-            {t('notLive')} {t('demoRoleNotice')}
-          </DemoNotice>
-        </div>
         {role === 'operations' ? (
           <div className="grid gap-6 px-4 py-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:px-0">
             <aside className="hidden sm:block">

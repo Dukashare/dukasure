@@ -60,14 +60,14 @@ type Store = Snapshot & {
   }) => Product
 }
 
-const STORAGE_KEY = 'dukasure-mvp-v2'
+const STORAGE_KEY = 'dukasure-mvp-v3'
 
 const defaultAddress: Address = {
-  name: 'Jane Achieng',
-  phone: '0712345678',
-  area: 'Kilimani',
-  line: 'Argwings Kodhek Road',
-  city: 'Nairobi',
+  name: '',
+  phone: '',
+  area: '',
+  line: '',
+  city: '',
 }
 
 function initialVendors(): Record<string, VendorState> {
@@ -75,6 +75,7 @@ function initialVendors(): Record<string, VendorState> {
 }
 
 function initialSnapshot(): Snapshot {
+  sessionStorage.removeItem('dukasure-mvp-v2')
   const fallback: Snapshot = {
     locale: 'en',
     role: 'buyer',
@@ -82,7 +83,7 @@ function initialSnapshot(): Snapshot {
     orders: buildSeedOrders(),
     address: defaultAddress,
     vendors: initialVendors(),
-    activeVendorId: 'juma',
+    activeVendorId: '',
     products: catalogProducts,
     reviews: {},
     adminAudit: [],

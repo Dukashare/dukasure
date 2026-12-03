@@ -1,6 +1,3 @@
-import { getApp, getApps, initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
-
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -12,6 +9,9 @@ export const isFirebaseConfigured = Object.values(config).every(
   (value) => typeof value === 'string' && value.length > 0 && !value.startsWith('your-'),
 )
 
-export const firebaseAuth = isFirebaseConfigured
-  ? getAuth(getApps().length ? getApp() : initializeApp(config))
-  : null
+export async function loadFirebaseAuth() {
+  if (!isFirebaseConfigured) throw new Error('Firebase Authentication is not configured.')
+  const [appSdk, authSdk] = await Promise.all([import('firebase/app'), import('firebase/auth')])
+  const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(config)
+  return { auth: authSdk.getAuth(app), sdk: authSdk }
+}

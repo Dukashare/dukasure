@@ -266,6 +266,7 @@ export const sw: Record<MessageKey, string> = {
   checkingSignIn: 'Inakagua hali ya kuingia…',
   authConfigMissing: 'Firebase Authentication haijawekwa',
   authConfigHelp: 'Nakili .env.example kuwa .env.local, weka usanidi wa Firebase wa wavuti, kisha washa Email/Password na Google kwenye Firebase Console.',
+  authInitializationFailed: 'Firebase Authentication haikuweza kuanza. Kagua usanidi wa Firebase na kikoa kilichoruhusiwa.',
   continueWithGoogle: 'Endelea kwa Google',
   orContinueWithEmail: 'au endelea kwa barua pepe',
   email: 'Anwani ya barua pepe',

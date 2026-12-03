@@ -47,7 +47,7 @@ Role switching is a preview convenience, not authorization. Vendor and operation
 
 Keep all trusted decisions and sensitive operations on a backend. The intended production boundary is a Node.js REST API backed by PostgreSQL:
 
-1. Authenticate phone-based accounts through a server-verified OTP provider. Resolve buyer, vendor, and operations permissions server-side on every protected request.
+1. Authenticate with Firebase Authentication and verify Firebase ID tokens on the API. Grant buyer, vendor, and operations permissions server-side on every protected request; optional Kenyan phone OTP verification should also be completed and verified by a trusted service.
 2. Load catalog, seller verification, inventory, orders, and review eligibility from the API; do not treat seed data or browser state as authoritative.
 3. Create an order on the server after rechecking listing approval, vendor verification, stock, price, delivery details, and idempotency.
 4. Initiate M-Pesa STK Push server-side through Safaricom Daraja. Accept provider callbacks only on the backend, validate their authenticity, and reconcile delayed/duplicate callbacks idempotently before changing financial state.

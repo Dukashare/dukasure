@@ -264,6 +264,7 @@ export const en = {
   checkingSignIn: 'Checking your sign-in…',
   authConfigMissing: 'Firebase Authentication is not configured',
   authConfigHelp: 'Copy .env.example to .env.local, add your Firebase web app configuration, then enable Email/Password and Google providers in Firebase Console.',
+  authInitializationFailed: 'Firebase Authentication could not start. Check the Firebase configuration and allowed domain.',
   continueWithGoogle: 'Continue with Google',
   orContinueWithEmail: 'or continue with email',
   email: 'Email address',

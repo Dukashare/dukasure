@@ -1,7 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, Star, Trash2 } from 'lucide-react'
-import { FirebaseError } from 'firebase/app'
 import { ProductCard, ProductImage } from '@/components/commerce/ProductCard'
 import { OrderProgress } from '@/components/orders/OrderProgress'
 import { ProtectionCard } from '@/components/payments/ProtectionCard'
@@ -676,7 +675,7 @@ export function ProfilePage() {
 }
 
 export function SignInPage() {
-  const { configured, createAccount, loading, resetPassword, signInWithEmail, signInWithGoogle, signOutUser, user } = useAuth()
+  const { configured, createAccount, initializationFailed, loading, resetPassword, signInWithEmail, signInWithGoogle, signOutUser, user } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
@@ -693,7 +692,9 @@ export function SignInPage() {
     : '/profile'
 
   function authError(reason: unknown) {
-    const code = reason instanceof FirebaseError ? reason.code : ''
+    const code = typeof reason === 'object' && reason !== null && 'code' in reason && typeof reason.code === 'string'
+      ? reason.code
+      : ''
     const messages: Record<string, MessageKey> = {
       'auth/invalid-credential': 'authInvalidCredential',
       'auth/email-already-in-use': 'authEmailInUse',
@@ -775,6 +776,7 @@ export function SignInPage() {
       <PageTitle title={t('signIn')} description={t('authDescription')} />
       <Panel>
         {!configured ? <Banner tone="alert" title={t('authConfigMissing')}>{t('authConfigHelp')}</Banner> : null}
+        {initializationFailed ? <Banner tone="alert">{t('authInitializationFailed')}</Banner> : null}
         {user ? (
           <div className="space-y-4">
             <p className="text-sm text-muted">{t('signedInAs')} <strong className="text-ink">{user.displayName || user.email}</strong></p>

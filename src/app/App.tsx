@@ -52,8 +52,9 @@ const navByRole: Record<AppRole, NavItem[]> = {
 
 function RoleGate({ role, children }: { role: AppRole; children: ReactNode }) {
   const { role: currentRole } = useApp()
+  const location = useLocation()
   const home = currentRole === 'buyer' ? '/' : `/${currentRole}`
-  return currentRole === role ? children : <Navigate to={home} replace />
+  return currentRole === role || location.pathname === '/sign-in' ? children : <Navigate to={home} replace />
 }
 
 function AuthRequired({ children }: { children: ReactNode }) {
@@ -229,14 +230,14 @@ function RoutedApp() {
         <Route path="profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
         <Route path="sign-in" element={<SignInPage />} />
       </Route>
-      <Route path="/vendor" element={<RoleGate role="vendor"><VendorLayout /></RoleGate>}>
+      <Route path="/vendor" element={<RoleGate role="vendor"><AuthRequired><VendorLayout /></AuthRequired></RoleGate>}>
         <Route index element={<VendorOverviewPage />} />
         <Route path="orders" element={<VendorOrdersPage />} />
         <Route path="products" element={<VendorProductsPage />} />
         <Route path="earnings" element={<VendorEarningsPage />} />
         <Route path="account" element={<VendorAccountPage />} />
       </Route>
-      <Route path="/operations" element={<RoleGate role="operations"><OperationsLayout /></RoleGate>}>
+      <Route path="/operations" element={<RoleGate role="operations"><AuthRequired><OperationsLayout /></AuthRequired></RoleGate>}>
         <Route index element={<AdminOverviewPage />} />
         <Route path="verification" element={<AdminVerificationPage />} />
         <Route path="listings" element={<AdminListingsPage />} />

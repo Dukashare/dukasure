@@ -6,23 +6,14 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import {
-  GoogleAuthProvider,
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth'
-import { firebaseAuth, isFirebaseConfigured } from '@/lib/firebase'
+import type { User } from 'firebase/auth'
+import { isFirebaseConfigured, loadFirebaseAuth } from '@/lib/firebase'
 
 type AuthContextValue = {
   user: User | null
   loading: boolean
   configured: boolean
+  initializationFailed: boolean
   signInWithEmail: (email: string, password: string) => Promise<void>
   createAccount: (name: string, email: string, password: string) => Promise<void>
   signInWithGoogle: () => Promise<void>
@@ -32,47 +23,62 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function requireFirebaseAuth() {
-  if (!firebaseAuth) throw new Error('Firebase Authentication is not configured.')
-  return firebaseAuth
-}
-
 export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [initializationFailed, setInitializationFailed] = useState(false)
 
   useEffect(() => {
-    if (!firebaseAuth) {
+    if (!isFirebaseConfigured) {
       setLoading(false)
       return
     }
-    return onAuthStateChanged(firebaseAuth, (nextUser) => {
-      setUser(nextUser)
+    let cancelled = false
+    let unsubscribe: (() => void) | undefined
+    void loadFirebaseAuth().then(({ auth, sdk }) => {
+      if (cancelled) return
+      unsubscribe = sdk.onAuthStateChanged(auth, (nextUser) => {
+        setUser(nextUser)
+        setLoading(false)
+      })
+    }).catch(() => {
+      if (cancelled) return
+      setInitializationFailed(true)
       setLoading(false)
     })
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
     loading,
     configured: isFirebaseConfigured,
+    initializationFailed,
     signInWithEmail: async (email, password) => {
-      await signInWithEmailAndPassword(requireFirebaseAuth(), email.trim(), password)
+      const { auth, sdk } = await loadFirebaseAuth()
+      await sdk.signInWithEmailAndPassword(auth, email.trim(), password)
     },
     createAccount: async (name, email, password) => {
-      const credential = await createUserWithEmailAndPassword(requireFirebaseAuth(), email.trim(), password)
-      await updateProfile(credential.user, { displayName: name.trim() })
+      const { auth, sdk } = await loadFirebaseAuth()
+      const credential = await sdk.createUserWithEmailAndPassword(auth, email.trim(), password)
+      await sdk.updateProfile(credential.user, { displayName: name.trim() })
     },
     signInWithGoogle: async () => {
-      await signInWithPopup(requireFirebaseAuth(), new GoogleAuthProvider())
+      const { auth, sdk } = await loadFirebaseAuth()
+      await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider())
     },
     resetPassword: async (email) => {
-      await sendPasswordResetEmail(requireFirebaseAuth(), email.trim())
+      const { auth, sdk } = await loadFirebaseAuth()
+      await sdk.sendPasswordResetEmail(auth, email.trim())
     },
     signOutUser: async () => {
-      await signOut(requireFirebaseAuth())
+      const { auth, sdk } = await loadFirebaseAuth()
+      await sdk.signOut(auth)
     },
-  }), [loading, user])
+  }), [initializationFailed, loading, user])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

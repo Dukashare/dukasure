@@ -87,8 +87,8 @@ function AppFrame({ role }: { role: AppRole }) {
     <div className="min-h-dvh bg-canvas">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          <Link to={base} className="shrink-0 font-display text-base font-extrabold tracking-tight text-primary sm:text-xl">
-            DUKASURE
+          <Link to={base} aria-label="DUKASURE home" className="shrink-0">
+            <img src="/media/dukasure-logo.jpg" alt="DukaSure" className="h-9 w-auto sm:h-10" />
           </Link>
           {role === 'buyer' ? (
             <Link to="/explore" className="ml-auto hidden h-10 max-w-md flex-1 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-sm text-muted sm:flex">

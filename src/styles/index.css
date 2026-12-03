@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #174a3b;
-  --color-primary-pressed: #10372c;
-  --color-accent: #e9a83b;
-  --color-canvas: #f5f6f2;
-  --color-ink: #252b29;
-  --color-muted: #737b76;
-  --color-trust: #e1eee6;
+  --color-primary: #080b31;
+  --color-primary-pressed: #03051f;
+  --color-accent: #f39740;
+  --color-canvas: #f5f6fa;
+  --color-ink: #25283a;
+  --color-muted: #737787;
+  --color-trust: #e8eaf5;
   --color-alert: #fce8e5;
   --color-alert-ink: #8f3a32;
   --color-surface: #ffffff;
-  --color-line: #e4e8e3;
-  --color-soft: #eef1ea;
+  --color-line: #e3e5ed;
+  --color-soft: #eff0f6;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Manrope", "Inter", ui-sans-serif, sans-serif;
   --radius-card: 14px;
@@ -23,7 +23,7 @@
 @layer base {
   html {
     color-scheme: light;
-    background: #e4e8e1;
+    background: #e7e8ef;
   }
 
   body {
@@ -31,7 +31,7 @@
     min-height: 100dvh;
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background: #e4e8e1;
+    background: #e7e8ef;
   }
 
   button,
@@ -42,7 +42,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #174a3b;
+    outline: 2px solid #080b31;
     outline-offset: 2px;
   }
 

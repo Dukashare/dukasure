@@ -4,8 +4,8 @@
   "description": "Shop like a marketplace. Pay with confidence. Sell with trust.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F6F2",
-  "theme_color": "#174A3B",
+  "background_color": "#F5F6FA",
+  "theme_color": "#080B31",
   "icons": [
     {
       "src": "/favicon.svg",

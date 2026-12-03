@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowUpRight,
   BadgeDollarSign,
@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
+import { FirebaseAuthProvider, useAuth } from '@/store/AuthState'
 import { vendors as catalogVendors } from '@/data/catalog'
 import { BuyerHome, CartPage, CheckoutPage, ExplorePage, OrderDetailPage, OrdersPage, PaymentPage, PaymentsPage, ProductPage, ProfilePage, SignInPage, VendorProfilePage } from '@/app/BuyerPages'
 import { VendorAccountPage, VendorEarningsPage, VendorOrdersPage, VendorOverviewPage, VendorProductsPage } from '@/app/VendorPages'
@@ -51,7 +52,16 @@ const navByRole: Record<AppRole, NavItem[]> = {
 
 function RoleGate({ role, children }: { role: AppRole; children: ReactNode }) {
   const { role: currentRole } = useApp()
-  return currentRole === role ? children : <Navigate to="/" replace />
+  const home = currentRole === 'buyer' ? '/' : `/${currentRole}`
+  return currentRole === role ? children : <Navigate to={home} replace />
+}
+
+function AuthRequired({ children }: { children: ReactNode }) {
+  const { loading, user } = useAuth()
+  const t = useT()
+  const location = useLocation()
+  if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
+  return user ? children : <Navigate to="/sign-in" replace state={{ from: location.pathname }} />
 }
 
 function AppFrame({ role }: { role: AppRole }) {
@@ -74,8 +84,8 @@ function AppFrame({ role }: { role: AppRole }) {
   return (
     <div className="min-h-dvh bg-canvas">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
-          <Link to={base} className="shrink-0 font-display text-lg font-extrabold tracking-tight text-primary sm:text-xl">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          <Link to={base} className="shrink-0 font-display text-base font-extrabold tracking-tight text-primary sm:text-xl">
             DUKASURE
           </Link>
           <span className="hidden rounded-full bg-soft px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted sm:inline-flex">
@@ -97,11 +107,11 @@ function AppFrame({ role }: { role: AppRole }) {
             aria-label={t('shoppingAs')}
             value={currentRole}
             onChange={(event) => changeRole(event.target.value as AppRole)}
-            className="h-11 max-w-32 rounded-control border border-line bg-surface px-2 text-xs font-medium sm:max-w-none sm:px-3 sm:text-sm"
+            className="h-10 w-20 rounded-control border border-line bg-surface px-1 text-[11px] font-medium sm:h-11 sm:w-auto sm:max-w-none sm:px-3 sm:text-sm"
           >
-            <option value="buyer">{t('buyer')} preview</option>
-            <option value="vendor">{t('vendor')} preview</option>
-            <option value="operations">{t('operations')} preview</option>
+            <option value="buyer">{t('buyer')}</option>
+            <option value="vendor">{t('vendor')}</option>
+            <option value="operations">Ops</option>
           </select>
           {role === 'vendor' ? (
             <select aria-label="Vendor preview account" value={activeVendorId} onChange={(event) => setActiveVendorId(event.target.value)} className="hidden h-11 max-w-36 rounded-control border border-line bg-surface px-2 text-xs sm:block">
@@ -112,7 +122,7 @@ function AppFrame({ role }: { role: AppRole }) {
             aria-label={t('language')}
             value={locale}
             onChange={(event) => setLocale(event.target.value as 'en' | 'sw')}
-            className="h-11 w-16 rounded-control border border-line bg-surface px-2 text-xs font-medium"
+            className="h-10 w-12 rounded-control border border-line bg-surface px-1 text-[11px] font-medium sm:h-11 sm:text-xs"
           >
             <option value="en">EN</option>
             <option value="sw">SW</option>
@@ -123,7 +133,7 @@ function AppFrame({ role }: { role: AppRole }) {
       <div className="mx-auto max-w-7xl sm:px-6">
         <div className="px-4 pt-3 sm:px-0">
           <DemoNotice>
-            {t('notLive')} Role switching is a local preview only; production access must be authorized by the backend.
+            {t('notLive')} {t('demoRoleNotice')}
           </DemoNotice>
         </div>
         {role === 'operations' ? (
@@ -135,6 +145,10 @@ function AppFrame({ role }: { role: AppRole }) {
               </nav>
             </aside>
             <main className="min-w-0 pb-24 sm:pb-8">
+              <nav aria-label={t('operations')} className="scroll-row mb-4 flex gap-2 overflow-x-auto sm:hidden">
+                {nav.map((item) => <NavItemLink key={item.to} item={item} t={t} />)}
+                <NavItemLink item={{ to: '/operations/audit', label: 'audit', icon: ArrowUpRight }} t={t} />
+              </nav>
               <Outlet />
             </main>
           </div>
@@ -178,7 +192,7 @@ function NavItemLink({ item, t }: { item: NavItem; t: ReturnType<typeof useT> })
     <NavLink
       to={item.to}
       end={item.end}
-      className={({ isActive }) => `flex items-center gap-2 rounded-control px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-trust text-primary' : 'text-muted hover:bg-soft hover:text-ink'}`}
+      className={({ isActive }) => `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-trust text-primary' : 'text-muted hover:bg-soft hover:text-ink'}`}
     >
       <Icon size={17} aria-hidden="true" />
       {t(item.label as Parameters<typeof t>[0])}
@@ -206,13 +220,13 @@ function RoutedApp() {
         <Route path="explore" element={<ExplorePage />} />
         <Route path="products/:productId" element={<ProductPage />} />
         <Route path="vendors/:vendorId" element={<VendorProfilePage />} />
-        <Route path="cart" element={<CartPage />} />
-        <Route path="checkout" element={<CheckoutPage />} />
-        <Route path="payment/:orderId" element={<PaymentPage />} />
-        <Route path="orders" element={<OrdersPage />} />
-        <Route path="orders/:orderId" element={<OrderDetailPage />} />
-        <Route path="payments" element={<PaymentsPage />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route path="cart" element={<AuthRequired><CartPage /></AuthRequired>} />
+        <Route path="checkout" element={<AuthRequired><CheckoutPage /></AuthRequired>} />
+        <Route path="payment/:orderId" element={<AuthRequired><PaymentPage /></AuthRequired>} />
+        <Route path="orders" element={<AuthRequired><OrdersPage /></AuthRequired>} />
+        <Route path="orders/:orderId" element={<AuthRequired><OrderDetailPage /></AuthRequired>} />
+        <Route path="payments" element={<AuthRequired><PaymentsPage /></AuthRequired>} />
+        <Route path="profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
         <Route path="sign-in" element={<SignInPage />} />
       </Route>
       <Route path="/vendor" element={<RoleGate role="vendor"><VendorLayout /></RoleGate>}>
@@ -240,7 +254,9 @@ export function App() {
   return (
     <AppStateProvider>
       <BrowserRouter>
-        <RoutedApp />
+        <FirebaseAuthProvider>
+          <RoutedApp />
+        </FirebaseAuthProvider>
       </BrowserRouter>
     </AppStateProvider>
   )

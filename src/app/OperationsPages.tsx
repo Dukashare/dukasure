@@ -4,23 +4,24 @@ import { AlertTriangle, BadgeCheck, CircleDollarSign, ClipboardCheck, ShieldChec
 import { Button } from '@/components/ui/Button'
 import { Banner, EmptyState } from '@/components/ui/Feedback'
 import { getVendor } from '@/data/catalog'
-import { formatKes, formatWhen } from '@/lib/format'
+import { formatKes } from '@/lib/format'
 import { useApp, useT } from '@/store/AppState'
-import { DemoNotice, PageTitle, Panel, StatePill, StatCard } from '@/app/shared'
+import { DemoNotice, PageTitle, Panel, StatePill, StatCard, useDateFormatter } from '@/app/shared'
 
-function paymentState(status: string) {
-  if (status === 'pending_payment') return { label: 'Pending', tone: 'warning' as const }
-  if (status === 'refunded') return { label: 'Refunded', tone: 'neutral' as const }
-  if (status === 'released') return { label: 'Released', tone: 'success' as const }
-  if (status === 'disputed') return { label: 'Held · disputed', tone: 'error' as const }
-  return { label: 'Held', tone: 'success' as const }
+function paymentState(status: string, t: ReturnType<typeof useT>) {
+  if (status === 'pending_payment') return { label: t('pendingPayment'), tone: 'warning' as const }
+  if (status === 'cancelled') return { label: t('cancelledOrders'), tone: 'neutral' as const }
+  if (status === 'refunded') return { label: t('refunded'), tone: 'neutral' as const }
+  if (status === 'released') return { label: t('released'), tone: 'success' as const }
+  if (status === 'disputed') return { label: t('disputeOpen'), tone: 'error' as const }
+  return { label: t('heldFunds'), tone: 'success' as const }
 }
 
 export function AdminOverviewPage() {
   const { orders, vendors } = useApp()
   const t = useT()
   const pendingVendors = Object.values(vendors).filter((vendor) => ['pending', 'unverified'].includes(vendor.status)).length
-  const held = orders.filter((order) => !['pending_payment', 'released', 'refunded'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0)
+  const held = orders.filter((order) => !['pending_payment', 'cancelled', 'released', 'refunded'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0)
   const disputed = orders.filter((order) => order.status === 'disputed').length
   const released = orders.filter((order) => order.status === 'released').reduce((sum, order) => sum + order.amountKes, 0)
   return (
@@ -129,6 +130,7 @@ export function AdminListingsPage() {
 export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boolean }) {
   const { adminAudit, orders } = useApp()
   const t = useT()
+  const date = useDateFormatter()
   if (auditOnly) {
     const entries = [
       ...adminAudit.map((entry) => ({ id: entry.id, at: entry.at, target: `${entry.targetType}: ${entry.targetId}`, action: entry.action, reason: entry.reason })),
@@ -138,7 +140,7 @@ export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boole
       <div>
         <PageTitle title={t('audit')} description="Local audit trail for seller/listing decisions and order state transitions." />
         <Panel>
-          {entries.length ? <div className="space-y-3">{entries.map((entry) => <div key={entry.id} className="border-b border-line pb-3 last:border-0"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{entry.action}</p><p className="text-xs text-muted">{formatWhen(entry.at, 'en')}</p></div><p className="mt-1 text-sm text-muted">{entry.target} · {entry.reason || 'No note'}</p></div>)}</div> : <p className="text-sm text-muted">{t('auditBody')}</p>}
+          {entries.length ? <div className="space-y-3">{entries.map((entry) => <div key={entry.id} className="border-b border-line pb-3 last:border-0"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{entry.action}</p><p className="text-xs text-muted">{date(entry.at)}</p></div><p className="mt-1 text-sm text-muted">{entry.target} · {entry.reason || 'No note'}</p></div>)}</div> : <p className="text-sm text-muted">{t('auditBody')}</p>}
         </Panel>
       </div>
     )
@@ -149,8 +151,8 @@ export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boole
       <PageTitle title={t('transactions')} description="Payment state is derived from the order state machine, not from client-side payment initiation." />
       <Panel>
         {orders.length ? <div className="space-y-3">{orders.map((order) => {
-          const payment = paymentState(order.status)
-          return <div key={order.id} className="grid gap-2 border-b border-line pb-3 last:border-0 sm:grid-cols-[1fr_1fr_auto] sm:items-center"><div><p className="font-semibold">{order.id}</p><p className="mt-1 text-xs text-muted">{order.address.name} · {order.mpesaPhone} · {formatWhen(order.createdAt, 'en')}</p></div><p className="text-sm text-muted">Order status: {order.status.replaceAll('_', ' ')}</p><div className="flex items-center justify-between gap-3 sm:justify-end"><span className="font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</span><StatePill tone={payment.tone}>{payment.label}</StatePill></div></div>
+          const payment = paymentState(order.status, t)
+          return <div key={order.id} className="grid gap-2 border-b border-line pb-3 last:border-0 sm:grid-cols-[1fr_1fr_auto] sm:items-center"><div><p className="font-semibold">{order.id}</p><p className="mt-1 text-xs text-muted">{order.address.name} · {order.mpesaPhone} · {date(order.createdAt)}</p></div><p className="text-sm text-muted">Order status: {order.status.replaceAll('_', ' ')}</p><div className="flex items-center justify-between gap-3 sm:justify-end"><span className="font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</span><StatePill tone={payment.tone}>{payment.label}</StatePill></div></div>
         })}</div> : <p className="text-sm text-muted">{t('paymentsEmpty')}</p>}
       </Panel>
       <div className="mt-4"><DemoNotice>Refunds, payout execution, and M-Pesa callbacks are simulations only. Production money movement must be authorized and recorded server-side.</DemoNotice></div>
@@ -160,6 +162,7 @@ export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boole
 
 export function AdminDisputesPage() {
   const { orders, apply } = useApp()
+  const date = useDateFormatter()
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const disputes = orders.filter((order) => order.status === 'disputed')
@@ -178,7 +181,7 @@ export function AdminDisputesPage() {
       {disputes.length ? <div className="space-y-4">{disputes.map((order) => <Panel key={order.id}>
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{order.address.name} · {formatKes(order.amountKes)}</p></div><StatePill tone="error">{order.status}</StatePill></div>
         <div className="mt-3 rounded-control bg-alert p-3 text-sm"><p className="font-medium">{order.disputeReason?.split(':')[0] ?? 'Reported issue'}</p><p className="mt-1 text-muted">{order.disputeReason?.split(':').slice(1).join(':').trim() || 'No extra details supplied.'}</p></div>
-        <p className="mt-3 text-xs text-muted">Opened: {formatWhen(order.audit.at(-1)?.at ?? order.createdAt, 'en')} · Target resolution: 48 hours</p>
+        <p className="mt-3 text-xs text-muted">Opened: {date(order.audit.at(-1)?.at ?? order.createdAt)} · Target resolution: 48 hours</p>
         <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Resolution explanation (required)</span><textarea rows={3} minLength={10} value={notes[order.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [order.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Summarize evidence reviewed and why this outcome is fair." /></label>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>
       </Panel>)}</div> : <EmptyState title="No open disputes" body="New buyer reports will be listed here with their order timeline." />}

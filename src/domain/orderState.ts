@@ -15,6 +15,7 @@ export type OrderStatus =
   | 'released'
   | 'disputed'
   | 'refunded'
+  | 'cancelled'
 
 export type AuditEntry = {
   id: string
@@ -62,6 +63,7 @@ export type OrderRecord = {
 
 export type OrderEvent =
   | { type: 'payment_callback'; success: boolean; callbackId: string }
+  | { type: 'cancel' }
   | { type: 'start_preparing' }
   | { type: 'dispatch'; otp: string }
   | { type: 'confirm_handover'; otp: string }
@@ -175,6 +177,10 @@ export function applyEvent(order: OrderRecord, event: OrderEvent, at: string): T
           callbackId: event.callbackId,
         }),
       }
+    }
+    case 'cancel': {
+      if (order.status !== 'pending_payment') return fail(order, 'invalid_transition')
+      return { ok: true, order: move(order, 'cancelled', at, 'buyer_cancelled_unpaid_order') }
     }
     case 'start_preparing': {
       if (order.status !== 'funds_held') return fail(order, 'invalid_transition')

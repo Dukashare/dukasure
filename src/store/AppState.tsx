@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { applyEvent, createOrder, type Address, type OrderEvent, type OrderRecord, type TransitionResult } from '@/domain/orderState'
-import { deliveryKes, getVendor, products as catalogProducts, vendors, type CategoryId, type Product } from '@/data/catalog'
+import { deliveryKes, getVendor, products as catalogProducts, vendors, type CategoryId, type Product, type Review } from '@/data/catalog'
 import { buildSeedOrders } from '@/data/seed'
 import { translate, type Locale, type MessageKey } from '@/locales'
 
@@ -26,11 +26,11 @@ type Snapshot = {
   cart: CartLine[]
   orders: OrderRecord[]
   address: Address
-  signedIn: boolean
   vendors: Record<string, VendorState>
   activeVendorId: string
   products: Product[]
   listings: Record<string, ListingState>
+  reviews: Record<string, Review[]>
   adminAudit: AdminAuditEntry[]
 }
 
@@ -38,14 +38,14 @@ type Store = Snapshot & {
   setLocale: (locale: Locale) => void
   setRole: (role: Role) => void
   setActiveVendorId: (id: string) => void
-  setSignedIn: (signedIn: boolean) => void
   updateAddress: (address: Address) => void
-  addToCart: (productId: string) => 'added' | 'vendor_unverified' | 'different_vendor' | 'out_of_stock'
+  addToCart: (productId: string) => 'added' | 'vendor_unverified' | 'listing_unavailable' | 'different_vendor' | 'out_of_stock'
   setCartQuantity: (productId: string, quantity: number) => void
   removeFromCart: (productId: string) => void
   placeOrder: (lines: CartLine[], mpesaPhone: string) => OrderRecord
   apply: (id: string, event: OrderEvent) => TransitionResult | null
   removeOrder: (id: string) => void
+  submitReview: (orderId: string, productId: string, rating: number, text: string) => 'submitted' | 'not_eligible' | 'already_reviewed' | 'invalid'
   setVendorReview: (id: string, status: VendorState['status'], note: string) => void
   setListingStatus: (id: string, status: ListingStatus, note?: string) => void
   setProductStock: (id: string, stock: number) => void
@@ -81,10 +81,10 @@ function initialSnapshot(): Snapshot {
     cart: [],
     orders: buildSeedOrders(),
     address: defaultAddress,
-    signedIn: true,
     vendors: initialVendors(),
     activeVendorId: 'juma',
     products: catalogProducts,
+    reviews: {},
     adminAudit: [],
     listings: Object.fromEntries(
       catalogProducts.map((product) => [
@@ -104,6 +104,7 @@ function initialSnapshot(): Snapshot {
       vendors: { ...fallback.vendors, ...parsed.vendors },
       products: parsed.products ?? fallback.products,
       listings: { ...fallback.listings, ...parsed.listings },
+      reviews: parsed.reviews ?? fallback.reviews,
     }
   } catch {
     return fallback
@@ -128,11 +129,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (!vendors.some((vendor) => vendor.id === activeVendorId)) throw new Error(`Unknown vendor: ${activeVendorId}`)
         setSnapshot((prev) => ({ ...prev, activeVendorId }))
       },
-      setSignedIn: (signedIn) => setSnapshot((prev) => ({ ...prev, signedIn })),
       updateAddress: (address) => setSnapshot((prev) => ({ ...prev, address })),
       addToCart: (productId) => {
         const product = snapshot.products.find((item) => item.id === productId)
         if (!product || product.stock < 1) return 'out_of_stock'
+        if (snapshot.listings[productId]?.status !== 'approved') return 'listing_unavailable'
         const vendor = getVendor(product.vendorId)
         if (!vendor || snapshot.vendors[product.vendorId]?.status !== 'verified') return 'vendor_unverified'
         const otherVendor = snapshot.cart.some((line) => {
@@ -170,6 +171,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const productsInOrder = lines.map((line) => {
           const product = snapshot.products.find((item) => item.id === line.productId)
           if (!product) throw new Error(`Unknown product: ${line.productId}`)
+          if (snapshot.listings[line.productId]?.status !== 'approved') {
+            throw new Error('Checkout is unavailable until the listing is approved')
+          }
           if (snapshot.vendors[product.vendorId]?.status !== 'verified') {
             throw new Error('Checkout is unavailable until the vendor is verified')
           }
@@ -217,6 +221,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return result
       },
       removeOrder: (id) => setSnapshot((prev) => ({ ...prev, orders: prev.orders.filter((order) => order.id !== id) })),
+      submitReview: (orderId, productId, rating, text) => {
+        const order = snapshot.orders.find((item) => item.id === orderId)
+        if (order?.status !== 'released' || !order.lines.some((line) => line.productId === productId)) return 'not_eligible'
+        if (snapshot.reviews[productId]?.some((review) => review.id === `purchase-${orderId}-${productId}`)) return 'already_reviewed'
+        const cleanText = text.trim()
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5 || cleanText.length < 5) return 'invalid'
+        const product = snapshot.products.find((item) => item.id === productId)
+        if (!product) return 'not_eligible'
+        const review: Review = {
+          id: `purchase-${orderId}-${productId}`,
+          author: snapshot.address.name,
+          rating,
+          date: new Date().toISOString(),
+          text: {
+            en: snapshot.locale === 'en' ? cleanText : '',
+            sw: snapshot.locale === 'sw' ? cleanText : '',
+          },
+          verifiedPurchase: true,
+          language: snapshot.locale,
+        }
+        setSnapshot((prev) => ({
+          ...prev,
+          reviews: { ...prev.reviews, [productId]: [...(prev.reviews[productId] ?? []), review] },
+        }))
+        return 'submitted'
+      },
       setVendorReview: (id, status, note) =>
         setSnapshot((prev) => ({
           ...prev,

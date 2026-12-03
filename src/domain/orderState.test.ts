@@ -41,6 +41,15 @@ test('a failed M-Pesa callback does not mark an order paid', () => {
   assert.equal(result.order.audit.length, 0)
 })
 
+test('an unpaid order can be cancelled but cannot be paid afterward', () => {
+  const cancelled = must(applyEvent(pending(), { type: 'cancel' }, '2026-12-03T08:01:00.000Z'))
+  assert.equal(cancelled.status, 'cancelled')
+  assert.equal(cancelled.audit.some((entry) => entry.financial), false)
+  const callback = applyEvent(cancelled, { type: 'payment_callback', success: true, callbackId: 'cb-late' }, '2026-12-03T08:02:00.000Z')
+  assert.equal(callback.ok, false)
+  if (!callback.ok) assert.equal(callback.error, 'not_awaiting_payment')
+})
+
 test('a successful callback holds funds once and is idempotent', () => {
   const first = applyEvent(pending(), { type: 'payment_callback', success: true, callbackId: 'cb-1' }, '2026-12-03T08:01:00.000Z')
   assert.equal(first.ok, true)

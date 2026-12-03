@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AlertCircle, BadgeCheck, ShieldCheck } from 'lucide-react'
-import { cn } from '@/lib/format'
+import { cn, formatWhen } from '@/lib/format'
+import { useApp } from '@/store/AppState'
 
 export function PageTitle({
   eyebrow,
@@ -87,4 +88,9 @@ export function VerifiedBadge({ children }: { children: ReactNode }) {
 
 export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor: string }) {
   return <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">{children}</label>
+}
+
+export function useDateFormatter() {
+  const { locale } = useApp()
+  return (value: string) => formatWhen(value, locale)
 }

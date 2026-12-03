@@ -18,6 +18,8 @@ export type Review = {
   rating: number
   date: string
   text: { en: string; sw: string }
+  verifiedPurchase?: boolean
+  language?: 'en' | 'sw'
 }
 
 export type Product = {

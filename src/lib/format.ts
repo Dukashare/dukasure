@@ -1,7 +1,7 @@
 import type { Locale } from '@/locales'
 
 export function formatKes(amount: number) {
-  return `KES ${amount.toLocaleString('en-KE')}`
+  return `KES ${amount.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 export function formatWhen(iso: string, locale: Locale) {

@@ -22,6 +22,19 @@ The current project is a React, TypeScript, and Vite frontend. The marketplace d
 
 Firebase Analytics initializes when the SDK is supported by the browser and a measurement ID is configured. The `VITE_FIREBASE_*` values are client-side Firebase configuration, not service-account credentials. Do not put Firebase Admin SDK keys or other private credentials in frontend environment variables. Firebase Authentication does not grant buyer/vendor/operations permissions; trusted role authorization and access to orders, payments, KYC, and disputes must be enforced by a backend.
 
+## Backend API and PostgreSQL
+
+The initial backend is a separate TypeScript/Express service under `backend/`. It verifies Firebase ID tokens with the Firebase Admin SDK, stores trusted user roles and marketplace data in PostgreSQL, and keeps payment processing out of scope.
+
+1. Install backend dependencies with `npm --prefix backend install`.
+2. Create a PostgreSQL database and copy `backend/.env.example` to `backend/.env`. Set `DATABASE_URL` and `FIREBASE_PROJECT_ID`.
+3. Configure Google Application Default Credentials for the Firebase project (for local development, set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON file kept outside the repository).
+4. Run `npm run db:migrate`, then start the API with `npm run api:dev`.
+
+The API listens on port 3000 by default. `GET /api/v1/health` checks the database, `GET /api/v1/products` returns approved products from verified vendors, `GET /api/v1/users/me` returns the authenticated profile, and `POST /api/v1/orders` creates a pending-payment order after checking vendor/listing status, price, and stock. Order creation requires a Firebase bearer token and an `Idempotency-Key` header. Roles default to `buyer`; elevated roles must be assigned through a trusted administrative process, never from client input. The first migration is `backend/src/db/migrations/001_initial_schema.sql`; add future schema changes as new numbered migrations rather than editing applied migrations.
+
+The API does not process M-Pesa payments, hold/release funds, or yet replace the frontend demo state. Do not treat order creation as payment confirmation.
+
 ## Application structure
 
 - `src/app/` contains the buyer, vendor, and operations route shells and page flows.
@@ -29,6 +42,7 @@ Firebase Analytics initializes when the SDK is supported by the browser and a me
 - `src/domain/orderState.ts` defines the order and escrow transition rules independently of the UI.
 - `src/data/` contains illustrative catalog, vendor, and order seed data.
 - `src/store/AppState.tsx` provides the local demo state and session persistence.
+- `backend/` contains the REST API, Firebase ID-token middleware, PostgreSQL connection, and SQL migrations.
 - `src/locales/` contains manually maintained English and Kiswahili interface strings.
 - `public/manifest.webmanifest` and `public/sw.js` provide the installable PWA shell and static-asset caching.
 

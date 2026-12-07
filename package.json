@@ -7,6 +7,9 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "api:dev": "npm --prefix backend run dev",
+    "api:build": "npm --prefix backend run build",
+    "db:migrate": "npm --prefix backend run migrate",
     "test": "node --experimental-strip-types --test src/domain/orderState.test.ts"
   },
   "dependencies": {

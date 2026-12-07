@@ -31,6 +31,10 @@ app.use((_req, res) => {
 })
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (error instanceof SyntaxError && 'body' in error) {
+    res.status(400).json({ error: 'Malformed JSON request body' })
+    return
+  }
   console.error('API request failed', error)
   res.status(500).json({ error: 'Internal server error' })
 })

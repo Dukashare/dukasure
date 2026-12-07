@@ -31,6 +31,8 @@ The initial backend is a separate TypeScript/Express service under `backend/`. I
 3. Configure Google Application Default Credentials for the Firebase project (for local development, set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON file kept outside the repository).
 4. Run `npm run db:migrate`, then start the API with `npm run api:dev`.
 
+The backend requires Node.js 22 or newer.
+
 The API listens on port 3000 by default. `GET /api/v1/health` checks the database, `GET /api/v1/products` returns approved products from verified vendors, `GET /api/v1/users/me` returns the authenticated profile, and `POST /api/v1/orders` creates a pending-payment order after checking vendor/listing status, price, and stock. Order creation requires a Firebase bearer token and an `Idempotency-Key` header. Roles default to `buyer`; elevated roles must be assigned through a trusted administrative process, never from client input. The first migration is `backend/src/db/migrations/001_initial_schema.sql`; add future schema changes as new numbered migrations rather than editing applied migrations.
 
 The API does not process M-Pesa payments, hold/release funds, or yet replace the frontend demo state. Do not treat order creation as payment confirmation.

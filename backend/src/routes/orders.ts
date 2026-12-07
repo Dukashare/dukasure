@@ -56,8 +56,14 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
     await client.query('BEGIN')
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [req.user.id, idempotencyKey])
 
-    const previous = await client.query<{ id: string; requestHash: string }>(
-      `SELECT id, request_hash AS "requestHash"
+    const previous = await client.query<{
+      id: string
+      requestHash: string
+      amountKes: number
+      deliveryKes: number
+    }>(
+      `SELECT id, request_hash AS "requestHash",
+              amount_kes AS "amountKes", delivery_kes AS "deliveryKes"
        FROM orders WHERE buyer_id = $1 AND idempotency_key = $2`,
       [req.user.id, idempotencyKey],
     )
@@ -67,7 +73,12 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
         res.status(409).json({ error: 'Idempotency key was already used for a different order' })
         return
       }
-      res.status(200).json({ orderId: previous.rows[0].id, reused: true })
+      res.status(200).json({
+        orderId: previous.rows[0].id,
+        amountKes: previous.rows[0].amountKes,
+        deliveryKes: previous.rows[0].deliveryKes,
+        reused: true,
+      })
       return
     }
 
@@ -111,6 +122,12 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
     const amountKes = items.reduce((total, item) => {
       return total + productById.get(item.productId)!.priceKes * item.quantity
     }, config.DELIVERY_FEE_KES)
+    if (!Number.isSafeInteger(amountKes) || amountKes > 2_147_483_647) {
+      await client.query('ROLLBACK')
+      res.status(400).json({ error: 'Order total exceeds the supported limit' })
+      return
+    }
+
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO orders (
          buyer_id, vendor_id, idempotency_key, request_hash, amount_kes, delivery_kes,
@@ -131,8 +148,14 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
     )
 
     if (!inserted.rowCount) {
-      const existing = await client.query<{ id: string; requestHash: string }>(
-        `SELECT id, request_hash AS "requestHash"
+      const existing = await client.query<{
+        id: string
+        requestHash: string
+        amountKes: number
+        deliveryKes: number
+      }>(
+        `SELECT id, request_hash AS "requestHash",
+                amount_kes AS "amountKes", delivery_kes AS "deliveryKes"
          FROM orders WHERE buyer_id = $1 AND idempotency_key = $2`,
         [req.user.id, idempotencyKey],
       )
@@ -141,7 +164,12 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
         res.status(409).json({ error: 'Idempotency key was already used for a different order' })
         return
       }
-      res.status(200).json({ orderId: existing.rows[0].id, reused: true })
+      res.status(200).json({
+        orderId: existing.rows[0].id,
+        amountKes: existing.rows[0].amountKes,
+        deliveryKes: existing.rows[0].deliveryKes,
+        reused: true,
+      })
       return
     }
 

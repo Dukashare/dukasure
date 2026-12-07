@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Product } from '@/data/catalog'
-import { getVendor } from '@/data/catalog'
 import { Skeleton } from '@/components/ui/Feedback'
 import { Price } from '@/components/commerce/Price'
 import { VendorMarks } from '@/components/trust/TrustMarks'
-import { useLocaleText } from '@/store/AppState'
+import { useApp, useLocaleText } from '@/store/AppState'
 
 export function ProductImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false)
+  if (!src) return <div role="img" aria-label={alt} className="grid aspect-square place-items-center bg-soft text-sm text-muted">No image</div>
   return (
     <div className="relative aspect-square bg-trust">
       {!loaded ? <Skeleton className="absolute inset-0" /> : null}
@@ -24,7 +24,8 @@ export function ProductImage({ src, alt }: { src: string; alt: string }) {
 
 export function ProductCard({ product }: { product: Product }) {
   const text = useLocaleText()
-  const vendor = getVendor(product.vendorId)
+  const { vendorProfiles } = useApp()
+  const vendor = vendorProfiles[product.vendorId]
   return (
     <Link to={`/products/${product.id}`} className="block overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <ProductImage src={product.image} alt={text(product.name)} />

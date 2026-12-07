@@ -1,78 +1,70 @@
 # DUKASURE
 
-DUKASURE is a mobile-first marketplace prototype for Nairobi buyers and sellers. It demonstrates product discovery, role-specific workspaces, escrow/order states, vendor verification, listing moderation, and human-reviewed disputes.
+DUKASURE is a mobile-first marketplace for Nairobi buyers and sellers. The buyer app reads live products and orders from a Node.js API backed by PostgreSQL. Payment processing and vendor/operations workflows are not enabled.
 
 ## Run locally
 
 ```sh
 npm install
-npm run dev
+npm --prefix backend install
+npm run db:migrate
 npm test
 npm run build
 ```
 
-The current project is a React, TypeScript, and Vite frontend. The marketplace data uses local seed data and browser `sessionStorage`; Firebase Authentication provides account sign-in when configured, but there is no production marketplace API.
+Then run `npm run api:dev` and `npm run dev` in separate terminals.
+
+The API requires Node.js 22 or newer and a running PostgreSQL database. The frontend does not contain seeded products or treat browser state as authoritative.
 
 ## Firebase Authentication setup
 
 1. Create a Firebase project and register a web app.
 2. In Firebase Console, enable **Authentication → Sign-in method → Email/Password** and **Google**. Add your development and production hostnames to **Authentication → Settings → Authorized domains**.
-3. Copy `.env.example` to `.env.local` and replace its values with the Firebase web app's `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`, and `measurementId`.
+3. Copy `.env.example` to `.env.local` and replace its values with the Firebase web app's `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`, and `measurementId`. Set `VITE_API_BASE_URL` to your API origin; leave it empty to use the Vite `/api` proxy during local development.
 4. Restart the Vite server. The sign-in page supports Google popup sign-in, email/password registration and login, and password reset.
 
 Firebase Analytics initializes when the SDK is supported by the browser and a measurement ID is configured. The `VITE_FIREBASE_*` values are client-side Firebase configuration, not service-account credentials. Do not put Firebase Admin SDK keys or other private credentials in frontend environment variables. Firebase Authentication does not grant buyer/vendor/operations permissions; trusted role authorization and access to orders, payments, KYC, and disputes must be enforced by a backend.
 
-## Backend API and PostgreSQL
+## Render deployment
 
-The initial backend is a separate TypeScript/Express service under `backend/`. It verifies Firebase ID tokens with the Firebase Admin SDK, stores trusted user roles and marketplace data in PostgreSQL, and keeps payment processing out of scope.
+The root `render.yaml` defines an API web service and a private Render PostgreSQL database in Singapore. It uses paid plans; review current Render pricing before creating the Blueprint. The API build runs the database migrations before each deploy.
 
-1. Install backend dependencies with `npm --prefix backend install`.
-2. Create a PostgreSQL database and copy `backend/.env.example` to `backend/.env`. Set `DATABASE_URL` and `FIREBASE_PROJECT_ID`.
-3. Configure Google Application Default Credentials for the Firebase project (for local development, set `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON file kept outside the repository).
-4. Run `npm run db:migrate`, then start the API with `npm run api:dev`.
+1. Connect this repository to Render and create a Blueprint from `render.yaml`.
+2. Provide `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and `WEB_ORIGIN` when prompted. Keep the Firebase service-account JSON only in Render's secret environment variables; never commit it.
+3. Set `VITE_API_BASE_URL` to the deployed API origin in the frontend hosting provider's build environment.
 
-The backend requires Node.js 22 or newer.
+The database connection is injected through Render's private connection string. For local development, copy `backend/.env.example` to `backend/.env`, set `DATABASE_URL` and `FIREBASE_PROJECT_ID`, and provide either Google Application Default Credentials or `FIREBASE_SERVICE_ACCOUNT_JSON`. Run `npm run db:migrate` before `npm run api:dev`.
 
-The API listens on port 3000 by default. `GET /api/v1/health` checks the database, `GET /api/v1/products` returns approved products from verified vendors, `GET /api/v1/users/me` returns the authenticated profile, and `POST /api/v1/orders` creates a pending-payment order after checking vendor/listing status, price, and stock. Order creation requires a Firebase bearer token and an `Idempotency-Key` header. Roles default to `buyer`; elevated roles must be assigned through a trusted administrative process, never from client input. The first migration is `backend/src/db/migrations/001_initial_schema.sql`; add future schema changes as new numbered migrations rather than editing applied migrations.
+The API listens on port 3000 locally. `GET /api/v1/health` checks PostgreSQL, `GET /api/v1/products` returns approved listings from verified vendors, `GET /api/v1/orders` returns the signed-in buyer's orders, and `POST /api/v1/orders` creates an unpaid order after checking current listing status, price, and stock. Creation requires a Firebase bearer token and an `Idempotency-Key`; `POST /api/v1/orders/:id/cancel` cancels an unpaid order and restores its stock reservation.
 
-The API does not process M-Pesa payments, hold/release funds, or yet replace the frontend demo state. Do not treat order creation as payment confirmation.
+No sample products are inserted. The catalog stays empty until real vendors and listings are provisioned. Order creation does not initiate M-Pesa or collect money: orders remain pending payment and can be cancelled. Vendor management, operations screens, disputes, delivery updates, and payouts remain unavailable until their trusted API workflows are implemented. Add database changes as new numbered migrations; do not edit migrations already applied to a deployed database.
 
 ## Application structure
 
 - `src/app/` contains the buyer, vendor, and operations route shells and page flows.
 - `src/components/` contains shared UI and commerce/trust components.
 - `src/domain/orderState.ts` defines the order and escrow transition rules independently of the UI.
-- `src/data/` contains illustrative catalog, vendor, and order seed data.
-- `src/store/AppState.tsx` provides the local demo state and session persistence.
+- `src/lib/api.ts` sends frontend requests to the backend and attaches Firebase ID tokens to protected calls.
+- `src/store/AppState.tsx` loads catalog and order data from the API; the cart and delivery form remain transient browser state.
 - `backend/` contains the REST API, Firebase ID-token middleware, PostgreSQL connection, and SQL migrations.
 - `src/locales/` contains manually maintained English and Kiswahili interface strings.
 - `public/manifest.webmanifest` and `public/sw.js` provide the installable PWA shell and static-asset caching.
 
-Role switching is a preview convenience, not authorization. Vendor and operations routes are not protected by a trusted identity provider. Payment callbacks, OTPs, payouts, refunds, delivery maps, evidence uploads, and audit records are simulated or local-only. Never use this prototype to collect payments or identity documents.
+The application has no client-side role switch. Vendor and operations routes are not exposed because their server-authorized workflows are not implemented. Do not treat an order as paid: the current checkout creates a real unpaid order and offers cancellation, but no payment prompt is sent or money collected.
 
-## Financial and trust invariants
+## Current transaction boundary
 
-- The prototype's domain model uses a unified order status and marks financial audit events separately. Keep order fulfillment and payment/escrow statuses as distinct server-side fields in production.
-- A payment is only confirmed by the simulated callback event; initiating checkout does not mark it paid.
-- Buyer delivery confirmation and automatic release use the published deadline. An open dispute blocks automatic release.
-- Only verified vendors and approved listings are eligible for marketplace checkout. The client store checks those conditions as well as the UI.
-- Held funds are not withdrawable. The frontend does not execute money movement.
-- Product reviews submitted through the demo require a released order containing the product and are marked as verified purchases.
+- PostgreSQL is authoritative for listings, stock, and orders. The API checks vendor/listing status, price, quantity, and stock inside the order transaction.
+- Payment, escrow, fulfilment, disputes, reviews, vendor onboarding, and operations actions are not enabled in the buyer app.
+- Unpaid orders reserve stock until the buyer cancels them. Do not enable live sales until a payment provider and an expiry/reconciliation policy are configured.
 
-## Production integration boundary
+## Production requirements
 
-Keep all trusted decisions and sensitive operations on a backend. The intended production boundary is a Node.js REST API backed by PostgreSQL:
+Before enabling payment or seller workflows:
 
-1. Authenticate with Firebase Authentication and verify Firebase ID tokens on the API. Grant buyer, vendor, and operations permissions server-side on every protected request; optional Kenyan phone OTP verification should also be completed and verified by a trusted service.
-2. Load catalog, seller verification, inventory, orders, and review eligibility from the API; do not treat seed data or browser state as authoritative.
-3. Create an order on the server after rechecking listing approval, vendor verification, stock, price, delivery details, and idempotency.
-4. Initiate M-Pesa STK Push server-side through Safaricom Daraja. Accept provider callbacks only on the backend, validate their authenticity, and reconcile delayed/duplicate callbacks idempotently before changing financial state.
-5. Keep held balances, release deadlines, refunds, and payouts in a server-owned ledger. Enforce the 72-hour release policy on the backend and suspend it while a dispute is open.
-6. Store KYC documents and dispute evidence in private object storage. Give authorized reviewers short-lived access; never expose document URLs or full national ID numbers in general-purpose responses.
-7. Require explicit permission, a reason, and an immutable audit record for operations decisions and financial actions.
-8. Use a configured Google Maps integration for address capture, while storing validated address details—not API credentials—in the frontend.
-
-The UI should call typed API services and use server responses as the source of truth. Replace demo callbacks and local mutations incrementally; do not substitute client-side role checks or status flags for backend authorization and payment verification.
+1. Integrate M-Pesa server-side, validate provider callbacks, and reconcile duplicate or delayed events.
+2. Add expiring inventory reservations and a server-owned ledger before accepting payments.
+3. Implement server authorization, audit records, seller onboarding, moderation, dispute handling, and evidence storage before exposing vendor or operations routes.
 
 ## PWA notes
 

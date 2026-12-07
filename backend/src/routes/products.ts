@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { config } from '../config.js'
 import { pool } from '../db/pool.js'
 
 const querySchema = z.object({
@@ -19,7 +20,10 @@ productsRouter.get('/', async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT p.id, p.vendor_id AS "vendorId", p.category, p.name, p.description,
-              p.price_kes AS "priceKes", p.stock, p.image_url AS "imageUrl"
+              p.price_kes AS "priceKes", p.stock, p.image_url AS "imageUrl",
+              v.display_name AS "vendorName", v.city AS "vendorCity",
+              v.bio AS "vendorBio", v.status AS "vendorStatus",
+              v.created_at AS "vendorCreatedAt"
        FROM products p
        JOIN vendors v ON v.id = p.vendor_id
        WHERE p.status = 'approved'
@@ -29,7 +33,7 @@ productsRouter.get('/', async (req, res, next) => {
        LIMIT $2`,
       [query.data.category ?? null, query.data.limit],
     )
-    res.json({ products: result.rows })
+    res.json({ products: result.rows, deliveryKes: config.DELIVERY_FEE_KES })
   } catch (error) {
     next(error)
   }

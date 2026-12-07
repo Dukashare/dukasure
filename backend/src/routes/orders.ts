@@ -21,6 +21,32 @@ const createOrderSchema = z.object({
 
 export const ordersRouter = Router()
 
+ordersRouter.get('/', requireUser, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT o.id, o.vendor_id AS "vendorId", o.amount_kes AS "amountKes",
+              o.delivery_kes AS "deliveryKes", o.delivery_address AS address,
+              o.order_status AS "orderStatus", o.payment_status AS "paymentStatus",
+              o.escrow_status AS "escrowStatus", o.created_at AS "createdAt",
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                  'productId', oi.product_id,
+                  'quantity', oi.quantity,
+                  'unitKes', oi.unit_price_kes
+                ) ORDER BY oi.id)
+                FROM order_items oi WHERE oi.order_id = o.id
+              ), '[]'::json) AS lines
+       FROM orders o
+       WHERE o.buyer_id = $1
+       ORDER BY o.created_at DESC`,
+      [req.user!.id],
+    )
+    res.json({ orders: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 ordersRouter.post('/', requireUser, async (req, res, next) => {
   if (req.user?.role !== 'buyer') {
     res.status(403).json({ error: 'Only buyer accounts can create orders' })
@@ -189,6 +215,60 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
 
     await client.query('COMMIT')
     res.status(201).json({ orderId, amountKes, deliveryKes: config.DELIVERY_FEE_KES, reused: false })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    next(error)
+  } finally {
+    client.release()
+  }
+})
+
+ordersRouter.post('/:id/cancel', requireUser, async (req, res, next) => {
+  const id = z.string().uuid().safeParse(req.params.id)
+  if (!id.success) {
+    res.status(400).json({ error: 'Invalid order ID' })
+    return
+  }
+
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const order = await client.query<{ orderStatus: string; paymentStatus: string }>(
+      `SELECT order_status AS "orderStatus", payment_status AS "paymentStatus"
+       FROM orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE`,
+      [id.data, req.user!.id],
+    )
+    if (!order.rowCount) {
+      await client.query('ROLLBACK')
+      res.status(404).json({ error: 'Order not found' })
+      return
+    }
+
+    if (order.rows[0].orderStatus === 'cancelled') {
+      await client.query('COMMIT')
+      res.json({ orderId: id.data, orderStatus: 'cancelled' })
+      return
+    }
+    if (order.rows[0].orderStatus !== 'placed' || order.rows[0].paymentStatus !== 'pending') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'Only unpaid orders can be cancelled' })
+      return
+    }
+
+    await client.query(
+      `UPDATE products p
+       SET stock = p.stock + oi.quantity, updated_at = now()
+       FROM order_items oi
+       WHERE oi.order_id = $1 AND oi.product_id = p.id`,
+      [id.data],
+    )
+    await client.query(
+      `UPDATE orders SET order_status = 'cancelled', updated_at = now()
+       WHERE id = $1`,
+      [id.data],
+    )
+    await client.query('COMMIT')
+    res.json({ orderId: id.data, orderStatus: 'cancelled' })
   } catch (error) {
     await client.query('ROLLBACK')
     next(error)

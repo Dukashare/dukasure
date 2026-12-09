@@ -1,0 +1,10 @@
+# Dukasure documentation
+
+This folder contains documentation that lives alongside the code. `README.md` at the repo root remains the quick-start and production overview; these docs go deeper.
+
+## Contents
+
+- [Architecture overview](./architecture.md)
+- [Troubleshooting runbook](./troubleshooting.md)
+- [HTTP API reference](./api.md)
+- [Deployment runbook](./deployment.md)

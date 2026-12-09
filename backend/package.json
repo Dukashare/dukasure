@@ -9,7 +9,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc && rm -rf dist/db/migrations && cp -r src/db/migrations dist/db/migrations",
     "start": "node dist/server.js",
-    "migrate": "tsx src/db/migrate.ts"
+    "migrate": "tsx src/db/migrate-cli.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

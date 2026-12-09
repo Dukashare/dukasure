@@ -49,14 +49,3 @@ export async function runMigrations() {
     }
   }
 }
-
-async function migrate() {
-  await runMigrations()
-}
-
-void migrate()
-  .catch((error: unknown) => {
-    console.error('Database migration failed', error)
-    process.exitCode = 1
-  })
-  .finally(() => pool.end())

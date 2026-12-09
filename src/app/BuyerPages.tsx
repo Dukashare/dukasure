@@ -541,10 +541,11 @@ export function ProfilePage() {
 }
 
 export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
-  const { configured, createAccount, initializationFailed, loading, resetPassword, signInWithEmail, signInWithGoogle, signOutUser, user } = useAuth()
+  const { configured, createAccount, initializationFailed, loading, resetPassword, role, setRole, signInWithEmail, signInWithGoogle, signOutUser, user } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const [mode, setMode] = useState<'signIn' | 'register'>('signIn')
+  const [selectedRole, setSelectedRole] = useState<'buyer' | 'vendor'>('buyer')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -592,6 +593,7 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
     try {
       if (mode === 'register') await createAccount(name, email, password)
       else await signInWithEmail(email, password)
+      await setRole(selectedRole)
       navigate(returnTo, { replace: true })
     } catch (reason) {
       setError(authError(reason))
@@ -606,6 +608,7 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
     setBusy(true)
     try {
       await signInWithGoogle()
+      await setRole(selectedRole)
       navigate(returnTo, { replace: true })
     } catch (reason) {
       setError(authError(reason))
@@ -657,16 +660,25 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
         </div>
         {!configured ? <Banner tone="alert" title={t('authConfigMissing')}>{t('authConfigHelp')}</Banner> : null}
         {initializationFailed ? <Banner tone="alert">{t('authInitializationFailed')}</Banner> : null}
-        {user ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted">{t('signedInAs')} <strong className="text-ink">{user.displayName || user.email}</strong></p>
-            <Button className="w-full" onClick={() => navigate(returnTo, { replace: true })}>{t('continue')}</Button>
-            <Button variant="secondary" className="w-full" disabled={busy} onClick={signOut}>{t('signOut')}</Button>
-          </div>
-        ) : (
+          {user ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted">{t('signedInAs')} <strong className="text-ink">{user.displayName || user.email}</strong></p>
+              <p className="text-sm text-muted">Role: <strong className="text-ink">{role ?? 'buyer'}</strong></p>
+              <div className="flex gap-2">
+                <Button variant="secondary" className="flex-1" disabled={busy || role === 'buyer'} onClick={() => setRole('buyer')}>Buyer</Button>
+                <Button variant="secondary" className="flex-1" disabled={busy || role === 'vendor'} onClick={() => setRole('vendor')}>Seller</Button>
+              </div>
+              <Button className="w-full" onClick={() => navigate(returnTo, { replace: true })}>{t('continue')}</Button>
+              <Button variant="secondary" className="w-full" disabled={busy} onClick={signOut}>{t('signOut')}</Button>
+            </div>
+          ) : (
           <>
             <Button variant="secondary" className="w-full" disabled={!configured || loading || busy} onClick={googleSignIn}>{t('continueWithGoogle')}</Button>
             <div className="my-4 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('orContinueWithEmail')}<span className="h-px flex-1 bg-line" /></div>
+            <div className="mb-4 flex gap-2">
+              <button type="button" onClick={() => setSelectedRole('buyer')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'buyer' ? 'border-primary bg-primary text-white' : 'border-line text-ink'}`}>Buyer</button>
+              <button type="button" onClick={() => setSelectedRole('vendor')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'vendor' ? 'border-primary bg-primary text-white' : 'border-line text-ink'}`}>Seller</button>
+            </div>
             <form onSubmit={submit} className="space-y-4">
               {mode === 'register' ? <TextField id="auth-name" label={t('fullName')} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required disabled={!configured || busy} /> : null}
               <TextField id="auth-email" label={t('email')} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={!configured || busy} />

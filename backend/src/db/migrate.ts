@@ -5,7 +5,7 @@ import { pool } from './pool.js'
 const migrationsDirectory = fileURLToPath(new URL('./migrations/', import.meta.url))
 const migrationPattern = /^\d{3}_[a-z0-9_]+\.sql$/
 
-async function migrate() {
+export async function runMigrations() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name text PRIMARY KEY,
@@ -40,6 +40,10 @@ async function migrate() {
       client.release()
     }
   }
+}
+
+async function migrate() {
+  await runMigrations()
 }
 
 void migrate()

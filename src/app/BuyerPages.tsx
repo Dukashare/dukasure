@@ -5,9 +5,10 @@ import { ProductCard, ProductImage } from '@/components/commerce/ProductCard'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { TextField } from '@/components/ui/Field'
-import { Banner, EmptyState } from '@/components/ui/Feedback'
+import { Banner, EmptyState, RetryBanner } from '@/components/ui/Feedback'
 import { PendingMark, TrustScore, VerifiedMark } from '@/components/trust/TrustMarks'
 import type { CategoryId, Product } from '@/data/catalog'
+import { formatUserFacingError, toUserFacingError, type UserFacingError } from '@/lib/errors'
 import { formatKes, formatPhone, isKePhone } from '@/lib/format'
 import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
@@ -368,7 +369,7 @@ export function CheckoutPage() {
 }
 
 export function OrdersPage() {
-  const { orders, products, vendorProfiles, ordersLoading, ordersError } = useApp()
+  const { orders, products, vendorProfiles, ordersLoading, ordersError, refreshOrders } = useApp()
   const t = useT()
   const date = useDateFormatter()
   const [filter, setFilter] = useState('all')
@@ -380,9 +381,20 @@ export function OrdersPage() {
   return (
     <div>
       <PageTitle title={t('yourOrders')} description={t('ordersFromDatabase')} />
-      {ordersError ? <Banner tone="alert">{ordersError}</Banner> : null}
+      {ordersError ? (
+        <div className="mb-4">
+          <RetryBanner
+            title={t('ordersUnavailable')}
+            message={formatUserFacingError(ordersError, t)}
+            retryLabel={t('retry')}
+            loadingLabel={t('retrying')}
+            loading={ordersLoading}
+            onRetry={() => void refreshOrders()}
+          />
+        </div>
+      ) : null}
       <div className="scroll-row mb-4 flex gap-2 overflow-x-auto">{['all', 'active', 'cancelled'].map((value) => <Chip key={value} selected={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? t('filterAll') : value === 'active' ? t('activeOrders') : t('cancelledOrders')}</Chip>)}</div>
-      {ordersLoading && !orders.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : filtered.length ? <div className="space-y-3">{filtered.map((order) => {
+      {ordersLoading && !orders.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : ordersError && !orders.length ? null : filtered.length ? <div className="space-y-3">{filtered.map((order) => {
         const product = products.find((item) => item.id === order.lines[0]?.productId)
         const vendor = product ? vendorProfiles[product.vendorId] : undefined
         return (
@@ -424,14 +436,28 @@ export function OrderDetailPage() {
   const t = useT()
   const date = useDateFormatter()
   const text = useLocaleText()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<UserFacingError | null>(null)
   const [busy, setBusy] = useState(false)
   const order = orders.find((item) => item.id === orderId)
   if (!order) {
     if (ordersLoading) return <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p>
+    if (ordersError) {
+      return (
+        <div className="space-y-4">
+          <RetryBanner
+            title={t('ordersUnavailable')}
+            message={formatUserFacingError(ordersError, t)}
+            retryLabel={t('retry')}
+            loadingLabel={t('retrying')}
+            loading={ordersLoading}
+            onRetry={() => void refreshOrders()}
+          />
+          <Link to="/orders" className="text-primary underline">{t('orders')}</Link>
+        </div>
+      )
+    }
     return (
       <div className="space-y-4">
-        {ordersError ? <Banner tone="alert">{ordersError}<Button variant="secondary" className="ml-3" onClick={() => void refreshOrders()}>{t('retry')}</Button></Banner> : null}
         <EmptyState title="Order not found" body={t('ordersFromDatabase')} action={<Link to="/orders" className="text-primary underline">{t('orders')}</Link>} />
       </div>
     )
@@ -441,12 +467,12 @@ export function OrderDetailPage() {
   const vendor = firstProduct ? vendorProfiles[firstProduct.vendorId] : undefined
 
   async function cancel() {
-    setError('')
+    setError(null)
     setBusy(true)
     try {
       await cancelOrder(currentOrder.id)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('cancelOrderFailed'))
+      setError(toUserFacingError(reason, 'cancelOrderFailed'))
     } finally {
       setBusy(false)
     }
@@ -470,7 +496,7 @@ export function OrderDetailPage() {
             <p className="mt-1 text-sm text-muted">{formatPhone(order.address.phone)}</p>
           </Panel>
           {order.status === 'pending_payment' ? <Button variant="secondary" disabled={busy} onClick={cancel}>{busy ? t('pleaseWait') : t('cancelOrder')}</Button> : null}
-          {error ? <Banner tone="alert">{error}</Banner> : null}
+          {error ? <Banner tone="alert">{formatUserFacingError(error, t)}</Banner> : null}
         </div>
         <aside className="space-y-4">
           <Panel>

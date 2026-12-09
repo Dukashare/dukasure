@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Address, OrderEvent, OrderRecord, OrderStatus, TransitionResult } from '@/domain/orderState'
 import type { CategoryId, Product, Review, Vendor } from '@/data/catalog'
 import { apiRequest } from '@/lib/api'
+import { toUserFacingError, type UserFacingError } from '@/lib/errors'
 import { translate, type Locale, type MessageKey } from '@/locales'
 import { useAuth } from '@/store/AuthState'
 
@@ -65,9 +66,9 @@ type Snapshot = {
 type Store = Snapshot & {
   role: Role
   catalogLoading: boolean
-  catalogError: string
+  catalogError: UserFacingError | null
   ordersLoading: boolean
-  ordersError: string
+  ordersError: UserFacingError | null
   refreshCatalog: () => Promise<void>
   refreshOrders: () => Promise<OrderRecord[]>
   setLocale: (locale: Locale) => void
@@ -165,13 +166,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     deliveryKes: 0,
   })
   const [catalogLoading, setCatalogLoading] = useState(true)
-  const [catalogError, setCatalogError] = useState('')
+  const [catalogError, setCatalogError] = useState<UserFacingError | null>(null)
   const [ordersLoading, setOrdersLoading] = useState(false)
-  const [ordersError, setOrdersError] = useState('')
+  const [ordersError, setOrdersError] = useState<UserFacingError | null>(null)
 
   const refreshCatalog = useCallback(async () => {
     setCatalogLoading(true)
-    setCatalogError('')
     try {
       const response = await apiRequest<{ products: CatalogProduct[]; deliveryKes: number }>('/products')
       const vendorProfiles = Object.fromEntries(response.products.map((product) => {
@@ -214,8 +214,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         listings: Object.fromEntries(products.map((product) => [product.id, { status: 'approved', note: '' }])),
         deliveryKes: response.deliveryKes,
       }))
+      setCatalogError(null)
     } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : 'Could not load the marketplace.')
+      setCatalogError(toUserFacingError(error, 'marketplaceLoadFailed'))
     } finally {
       setCatalogLoading(false)
     }
@@ -224,19 +225,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const refreshOrders = useCallback(async () => {
     if (!user) {
       setSnapshot((previous) => ({ ...previous, orders: [] }))
-      setOrdersError('')
+      setOrdersError(null)
       return []
     }
 
     setOrdersLoading(true)
-    setOrdersError('')
     try {
       const response = await apiRequest<{ orders: ApiOrder[] }>('/orders', {}, user)
       const orders = response.orders.map(mapOrder)
       setSnapshot((previous) => ({ ...previous, orders }))
+      setOrdersError(null)
       return orders
     } catch (error) {
-      setOrdersError(error instanceof Error ? error.message : 'Could not load orders.')
+      setOrdersError(toUserFacingError(error, 'ordersLoadFailed'))
       return []
     } finally {
       setOrdersLoading(false)

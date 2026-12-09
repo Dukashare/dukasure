@@ -15,8 +15,8 @@ import {
   SignInPage,
   VendorProfilePage,
 } from '@/app/BuyerPages'
-import { Button } from '@/components/ui/Button'
-import { Banner } from '@/components/ui/Feedback'
+import { RetryBanner } from '@/components/ui/Feedback'
+import { formatUserFacingError } from '@/lib/errors'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -85,12 +85,14 @@ function AppFrame() {
         </nav>
         <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-8">
           {catalogError ? (
-            <Banner tone="alert" title="Marketplace unavailable">
-              <span>{catalogError}</span>
-              <Button variant="secondary" className="ml-3" disabled={catalogLoading} onClick={() => void refreshCatalog()}>
-                {catalogLoading ? t('pleaseWait') : 'Retry'}
-              </Button>
-            </Banner>
+            <RetryBanner
+              title={t('marketplaceUnavailable')}
+              message={formatUserFacingError(catalogError, t)}
+              retryLabel={t('retry')}
+              loadingLabel={t('retrying')}
+              loading={catalogLoading}
+              onRetry={() => void refreshCatalog()}
+            />
           ) : null}
           <Outlet />
         </main>

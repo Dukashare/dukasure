@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/format'
+import { Button } from '@/components/ui/Button'
 
 export function Banner({
   tone = 'trust',
@@ -15,6 +16,33 @@ export function Banner({
       {title ? <p className="font-medium">{title}</p> : null}
       <div className={title ? 'mt-1' : undefined}>{children}</div>
     </div>
+  )
+}
+
+export function RetryBanner({
+  title,
+  message,
+  retryLabel,
+  loadingLabel,
+  loading,
+  onRetry,
+}: {
+  title: string
+  message: string
+  retryLabel: string
+  loadingLabel: string
+  loading: boolean
+  onRetry: () => void
+}) {
+  return (
+    <Banner tone="alert" title={title}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p>{message}</p>
+        <Button variant="secondary" className="shrink-0" disabled={loading} onClick={onRetry}>
+          {loading ? loadingLabel : retryLabel}
+        </Button>
+      </div>
+    </Banner>
   )
 }
 

@@ -516,9 +516,42 @@ export function OrderDetailPage() {
 
 export function ProfilePage() {
   const { locale, setLocale } = useApp()
-  const { user, signOutUser } = useAuth()
+  const { user, role, setRole, signOutUser } = useAuth()
   const t = useT()
+  const [displayName, setDisplayName] = useState(user?.displayName || '')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  async function saveProfile() {
+    setError('')
+    setMessage('')
+    setSaving(true)
+    try {
+      const { apiRequest } = await import('@/lib/api')
+      await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ displayName: displayName.trim() }) }, user)
+      setMessage('Profile updated.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Update failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function switchRole(next: 'buyer' | 'vendor') {
+    setError('')
+    setMessage('')
+    setSaving(true)
+    try {
+      await setRole(next)
+      setMessage(`Switched to ${next}.`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Switch failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function signOut() {
     setError('')
     try {
@@ -531,7 +564,24 @@ export function ProfilePage() {
     <div className="mx-auto max-w-3xl">
       <PageTitle title={t('profile')} description="Your personal details and marketplace preferences." />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Panel><h2 className="font-display text-lg font-bold">{t('account')}</h2><p className="mt-3 font-medium">{user?.displayName || user?.email}</p><p className="mt-1 text-sm text-muted">{user?.email}</p></Panel>
+        <Panel>
+          <h2 className="font-display text-lg font-bold">{t('account')}</h2>
+          <div className="mt-3 space-y-3">
+            <div>
+              <label className="text-sm font-medium" htmlFor="profile-name">Display name</label>
+              <input id="profile-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 w-full rounded-control border border-line bg-surface px-3 py-2 text-sm" />
+            </div>
+            <p className="text-sm text-muted">{user?.email}</p>
+            <p className="text-sm text-muted">Role: <strong className="text-ink">{role ?? 'buyer'}</strong></p>
+            <Button className="w-full" disabled={saving} onClick={saveProfile}>{saving ? 'Saving...' : 'Save profile'}</Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" disabled={saving || role === 'buyer'} onClick={() => switchRole('buyer')}>Buyer</Button>
+              <Button variant="secondary" className="flex-1" disabled={saving || role === 'vendor'} onClick={() => switchRole('vendor')}>Seller</Button>
+            </div>
+          </div>
+          {message ? <p className="mt-2 text-sm text-primary">{message}</p> : null}
+          {error ? <p role="alert" className="mt-2 text-sm text-alert-ink">{error}</p> : null}
+        </Panel>
         <Panel><h2 className="font-display text-lg font-bold">{t('language')}</h2><div className="mt-3 grid grid-cols-2 gap-2"><Button variant={locale === 'en' ? 'primary' : 'secondary'} onClick={() => setLocale('en')}>{t('english')}</Button><Button variant={locale === 'sw' ? 'primary' : 'secondary'} onClick={() => setLocale('sw')}>{t('kiswahili')}</Button></div></Panel>
         <Panel><h2 className="font-display text-lg font-bold">{t('orderPaymentUnavailable')}</h2><p className="mt-2 text-sm leading-6 text-muted">{t('orderPaymentUnavailableBody')}</p></Panel>
         <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link><button type="button" onClick={signOut} className="mt-2 block min-h-11 text-sm text-alert-ink underline">{t('signOut')}</button>{error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}</Panel>

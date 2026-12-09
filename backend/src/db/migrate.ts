@@ -7,10 +7,18 @@ const migrationPattern = /^\d{3}_[a-z0-9_]+\.sql$/
 
 export async function runMigrations() {
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      name text PRIMARY KEY,
-      applied_at timestamptz NOT NULL DEFAULT now()
-    )
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'schema_migrations'
+      ) THEN
+        CREATE TABLE schema_migrations (
+          name text PRIMARY KEY,
+          applied_at timestamptz NOT NULL DEFAULT now()
+        );
+      END IF;
+    END $$;
   `)
 
   const files = (await readdir(migrationsDirectory))

@@ -4,21 +4,45 @@ import { config } from '../config.js'
 
 export function firebaseAuth() {
   if (config.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const raw = config.FIREBASE_SERVICE_ACCOUNT_JSON.trim()
     let parsed: unknown
-    try {
-      parsed = JSON.parse(config.FIREBASE_SERVICE_ACCOUNT_JSON)
-    } catch {
-      throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON')
+
+    // Support raw JSON or base64-encoded JSON (Render sometimes mangles multiline values).
+    const candidates = [raw]
+    try { candidates.push(Buffer.from(raw, 'base64').toString('utf8')) } catch { /* ignore */ }
+
+    for (const candidate of candidates) {
+      try {
+        parsed = JSON.parse(candidate)
+        break
+      } catch {
+        // try next candidate
+      }
     }
-    if (
-      typeof parsed !== 'object' || parsed === null ||
-      !('type' in parsed) || !('project_id' in parsed) ||
-      !('private_key' in parsed) || !('client_email' in parsed)
-    ) {
+
+    if (parsed === undefined) {
+      throw new Error(
+        'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Ensure the full service-account JSON is pasted (or base64-encoded). First 80 chars: ' +
+        raw.slice(0, 80),
+      )
+    }
+
+    if (typeof parsed !== 'object' || parsed === null) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON must be a JSON object')
+    }
+
+    const account = parsed as Record<string, unknown>
+    if (!account.type || !account.project_id || !account.private_key || !account.client_email) {
       throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is missing required fields (type, project_id, private_key, client_email)')
     }
+
+    // Normalize escaped newlines in the private key.
+    if (typeof account.private_key === 'string') {
+      account.private_key = account.private_key.replace(/\\n/g, '\n')
+    }
+
     const app = getApps()[0] ?? initializeApp({
-      credential: cert(parsed as Parameters<typeof cert>[0]),
+      credential: cert(account as Parameters<typeof cert>[0]),
       projectId: config.FIREBASE_PROJECT_ID,
     })
     return getAuth(app)

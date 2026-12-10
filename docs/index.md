@@ -10,3 +10,4 @@ This folder contains documentation that lives alongside the code. `README.md` at
 - [Deployment runbook](./deployment.md)
 - [Milestone 1 — Trusted Transaction Infrastructure](./milestone1.md)
 - [Milestone 2 — Vendor Dashboard & Admin Operations](./milestone2.md)
+- [Milestone 3 — Hardening & Launch Readiness](./milestone3.md)

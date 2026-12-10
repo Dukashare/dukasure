@@ -2,6 +2,7 @@ import cors from 'cors'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import helmet from 'helmet'
+import { adminRouter } from './routes/admin.js'
 import { config } from './config.js'
 import { disputesRouter } from './routes/disputes.js'
 import { healthRouter } from './routes/health.js'
@@ -9,6 +10,7 @@ import { ordersRouter } from './routes/orders.js'
 import { paymentsRouter } from './routes/payments.js'
 import { productsRouter } from './routes/products.js'
 import { usersRouter } from './routes/users.js'
+import { vendorsRouter } from './routes/vendors.js'
 
 export const app = express()
 
@@ -29,6 +31,8 @@ app.use('/api/v1/users', usersRouter)
 app.use('/api/v1/orders', ordersRouter)
 app.use('/api/v1/disputes', disputesRouter)
 app.use('/api/v1/payments', paymentsRouter)
+app.use('/api/v1/vendors', vendorsRouter)
+app.use('/api/v1/admin', adminRouter)
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' })

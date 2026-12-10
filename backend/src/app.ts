@@ -6,6 +6,7 @@ import { adminRouter } from './routes/admin.js'
 import { config } from './config.js'
 import { disputesRouter } from './routes/disputes.js'
 import { healthRouter } from './routes/health.js'
+import { moderationRouter } from './routes/moderation.js'
 import { notificationsRouter } from './routes/notifications.js'
 import { ordersRouter } from './routes/orders.js'
 import { paymentsRouter } from './routes/payments.js'
@@ -31,6 +32,8 @@ app.use('/api/v1', healthRouter)
 app.use('/api/v1/products', productsRouter)
 app.use('/api/v1/users', usersRouter)
 app.use('/api/v1/orders', ordersRouter)
+app.use('/api/v1/moderation', moderationRouter)
+app.use('/api/v1/disputes', disputesRouter)
 app.use('/api/v1/notifications', notificationsRouter)
 app.use('/api/v1/disputes', disputesRouter)
 app.use('/api/v1/payments', paymentsRouter)

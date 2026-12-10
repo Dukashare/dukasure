@@ -1,0 +1,44 @@
+import cors from 'cors'
+import express from 'express'
+import rateLimit from 'express-rate-limit'
+import helmet from 'helmet'
+import { config } from './config.js'
+import { disputesRouter } from './routes/disputes.js'
+import { healthRouter } from './routes/health.js'
+import { moderationRouter } from './routes/moderation.js'
+import { ordersRouter } from './routes/orders.js'
+import { productsRouter } from './routes/products.js'
+import { usersRouter } from './routes/users.js'
+
+export const app = express()
+
+app.disable('x-powered-by')
+app.use(helmet())
+app.use(cors({ origin: config.WEB_ORIGIN }))
+app.use(express.json({ limit: '32kb' }))
+app.use('/api/v1', rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+}))
+
+app.use('/api/v1', healthRouter)
+app.use('/api/v1/products', productsRouter)
+app.use('/api/v1/users', usersRouter)
+app.use('/api/v1/orders', ordersRouter)
+app.use('/api/v1/moderation', moderationRouter)
+app.use('/api/v1/disputes', disputesRouter)
+
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Not found' })
+})
+
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (error instanceof SyntaxError && 'body' in error) {
+    res.status(400).json({ error: 'Malformed JSON request body' })
+    return
+  }
+  console.error('API request failed', error)
+  res.status(500).json({ error: 'Internal server error' })
+})

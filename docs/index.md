@@ -9,3 +9,4 @@ This folder contains documentation that lives alongside the code. `README.md` at
 - [HTTP API reference](./api.md)
 - [Deployment runbook](./deployment.md)
 - [Milestone 1 — Trusted Transaction Infrastructure](./milestone1.md)
+- [Milestone 2 — Vendor Dashboard & Admin Operations](./milestone2.md)

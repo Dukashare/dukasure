@@ -127,3 +127,58 @@ export function DoodleNotification({ className = '', size = 32 }: { className?: 
     </svg>
   )
 }
+export function DoodleLock({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20v-4a12 12 0 0 1 24 0v4"/><rect x="8" y="20" width="32" height="22" rx="3"/><circle cx="24" cy="31" r="3"/></svg>
+}
+
+export function DoodleStar({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M24 6l6 12 14 2-10 10 2 14-12-6-12 6 2-14L4 20l14-2z"/></svg>
+}
+
+export function DoodleBasket({ className = '', size = 48 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 24h48l-6 32H14z"/><path d="M20 24l6-16M44 24l-6-16"/></svg>
+}
+
+export function DoodlePriceTag({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20l20-16h20v20L24 44z"/><circle cx="36" cy="12" r="2"/></svg>
+}
+
+export function DoodleReceipt({ className = '', size = 40 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2h36v56l-6-4-6 4-6-4-6 4-6-4-6 4z"/><line x1="12" y1="14" x2="36" y2="14"/><line x1="12" y1="24" x2="36" y2="24"/><line x1="12" y1="34" x2="30" y2="34"/></svg>
+}
+
+export function DoodleCard({ className = '', size = 40 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 64 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="8" width="56" height="32" rx="4"/><line x1="4" y1="18" x2="60" y2="18"/><line x1="10" y1="28" x2="26" y2="28"/></svg>
+}
+
+export function DoodleCoin({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="24" cy="24" r="18"/><path d="M24 12v24M18 18h12M18 30h12"/></svg>
+}
+
+export function DoodleStorefront({ className = '', size = 56 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 16h56l-4 12H8z"/><path d="M8 28v28h48V28"/><path d="M24 56V36h16v20"/><path d="M4 16l8-12h40l8 12"/></svg>
+}
+
+export function DoodlePin({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M24 4l-8 16h16z"/><path d="M24 20v24"/></svg>
+}
+
+export function DoodleTruck({ className = '', size = 56 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 64 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="12" width="32" height="24" rx="2"/><path d="M36 20h16l8 8v8H36z"/><circle cx="16" cy="40" r="4"/><circle cx="48" cy="40" r="4"/></svg>
+}
+
+export function DoodleConfetti({ className = '', size = 64 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 12l4 8M32 8l-2 10M52 16l-6 6M16 40l6-4M44 44l-4-8M24 56l2-8"/></svg>
+}
+
+export function DoodlePointer({ className = '', size = 32 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4l24 20-10 2-6 18z"/></svg>
+}
+
+export function DoodleScribble({ className = '', width = 120 }: { className?: string; width?: number }) {
+  return <svg className={className} width={width} height={12} viewBox={`0 0 ${width} 12`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={`M2 6q${width/8} -4 ${width/4} 0t${width/4} 0t${width/4} 0t${width/4} 0`}/></svg>
+}
+
+export function DoodleHand({ className = '', size = 40 }: { className?: string; size?: number }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 20V8M24 20V4M32 20V8M40 24v-4M8 24h36v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/></svg>
+}

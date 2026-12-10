@@ -50,6 +50,9 @@
 .animate-scale-in { animation: scaleIn 0.3s ease-out; }
 .animate-doodle-draw { animation: doodleDraw 1.2s ease-out forwards; }
 .animate-doodle-reveal { animation: doodleReveal 0.5s ease-out; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-draw-underline { animation: drawUnderline 0.6s ease-out forwards; }
+.animate-fade-in-up { animation: slideUp 0.5s ease-out; }
 
 @layer base {
   html {

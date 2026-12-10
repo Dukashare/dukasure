@@ -9,7 +9,7 @@ import { Banner, EmptyState, RetryBanner } from '@/components/ui/Feedback'
 import { PendingMark, TrustScore, VerifiedMark } from '@/components/trust/TrustMarks'
 import type { CategoryId, Product } from '@/data/catalog'
 import { formatUserFacingError, toUserFacingError, type UserFacingError } from '@/lib/errors'
-import { DoodleSparkle, DoodleCircle, DoodleEmptyCart } from '@/components/doodles'
+import { DoodleSparkle, DoodleCircle, DoodleEmptyCart, DoodleSearch, DoodlePackage, DoodleDelivery } from "@/components/doodles"
 import { formatKes, formatPhone, isKePhone } from '@/lib/format'
 import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
@@ -24,7 +24,7 @@ function isProductAvailable(product: Product, listings: Record<string, { status:
 
 function ProductGrid({ items }: { items: Product[] }) {
   const t = useT()
-  if (!items.length) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} />
+  if (!items.length) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} illustration={<DoodleSearch className="text-primary mx-auto mb-3" />} />
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
 }
 
@@ -77,7 +77,7 @@ export function BuyerHome() {
           <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('today')}</p><h2 className="mt-1 font-display text-xl font-bold">{t('popular')}</h2></div>
           <Link to="/explore" className="text-sm font-medium text-primary underline">{t('seeAll')}</Link>
         </div>
-        {catalogLoading && !products.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : popular.length ? <ProductGrid items={popular} /> : <EmptyState title={t('noLiveProducts')} body={t('emptySearchBody')} />}
+        {catalogLoading && !products.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : popular.length ? <ProductGrid items={popular} /> : <EmptyState title={t('noLiveProducts')} body={t('emptySearchBody')} illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
       </section>
 
       <section>
@@ -162,7 +162,7 @@ export function ProductPage() {
   const navigate = useNavigate()
   const [notice, setNotice] = useState('')
   const product = products.find((item) => item.id === productId)
-  if (!product) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} />
+  if (!product) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleSearch className="text-primary mx-auto mb-3" />} />
   const currentProduct = product
   const vendor = vendorProfiles[currentProduct.vendorId]
   if (!vendor) return <EmptyState title={t('sellerUnavailable')} body={t('productUnavailable')} />
@@ -237,7 +237,7 @@ export function VendorProfilePage() {
   const text = useLocaleText()
   const t = useT()
   const vendor = vendorId ? vendorProfiles[vendorId] : undefined
-  if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." />
+  if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
   const verified = states[vendor.id]?.status === 'verified'
   const listings = products.filter((product) => product.vendorId === vendor.id && product.id)
   return (
@@ -334,7 +334,7 @@ export function CheckoutPage() {
     }
   }
 
-  if (!lines.length) return <EmptyState title={t('cartEmpty')} body={t('cartEmptyBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} />
+  if (!lines.length) return <EmptyState title={t('cartEmpty')} body={t('cartEmptyBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleEmptyCart className="text-primary mx-auto mb-3" />} />
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -407,7 +407,7 @@ export function OrdersPage() {
             <ArrowRight size={18} className="shrink-0 text-primary" aria-hidden="true" />
           </Link>
         )
-      })}</div> : <EmptyState title={t('ordersEmpty')} body={t('ordersEmptyBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} />}
+      })}</div> : <EmptyState title={t('ordersEmpty')} body={t('ordersEmptyBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleDelivery className="text-primary mx-auto mb-3" />} />}
     </div>
   )
 }

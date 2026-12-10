@@ -10,6 +10,7 @@ import { apiRequest } from '@/lib/api'
 import { useApp, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
 import { PageTitle, Panel, StatePill, StatCard } from '@/app/shared'
+import { DoodlePackage, DoodleDelivery } from '@/components/doodles'
 
 // Real backend vendor data hook.
 function useVendorApi() {
@@ -58,7 +59,7 @@ export function VendorOverviewPage() {
 
   if (loading) return <p className="p-6 text-center text-sm text-muted">Loading vendor data...</p>
   if (error) return <p className="p-6 text-center text-sm text-alert-ink">{error}</p>
-  if (!profile) return <EmptyState title="Vendor profile not found" body="Create a vendor profile to get started." />
+  if (!profile) return <EmptyState title="Vendor profile not found" body="Create a vendor profile to get started." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
 
   const held = earnings?.heldKes ?? 0
   const released = earnings?.releasedKes ?? 0
@@ -135,7 +136,7 @@ export function VendorOrdersPage() {
             </div>
           </Panel>
         )
-      })}</div> : <EmptyState title={t('noVendorOrders')} body="New protected orders will appear here after payment is confirmed." />}
+      })}</div> : <EmptyState title={t('noVendorOrders')} body="New protected orders will appear here after payment is confirmed." illustration={<DoodleDelivery className="text-primary mx-auto mb-3" />} />}
     </div>
   )
 }
@@ -278,7 +279,7 @@ export function VendorAccountPage() {
     setBusinessDescription(vendor?.bio.en ?? '')
     setLocation(vendor?.city ?? 'Nairobi')
   }, [vendor?.id])
-  if (!vendor) return <EmptyState title="Vendor account unavailable" body="Choose a valid preview account." />
+  if (!vendor) return <EmptyState title="Vendor account unavailable" body="Choose a valid preview account." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
   const verificationStatus = vendors[vendor.id]?.status ?? vendor.status
 
   function submit(event: FormEvent) {

@@ -7,6 +7,7 @@ import { getVendor } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
 import { useApp, useT } from '@/store/AppState'
 import { DemoNotice, PageTitle, Panel, StatePill, StatCard, useDateFormatter } from '@/app/shared'
+import { DoodleShield, DoodlePackage } from '@/components/doodles'
 
 function paymentState(status: string, t: ReturnType<typeof useT>) {
   if (status === 'pending_payment') return { label: t('pendingPayment'), tone: 'warning' as const }
@@ -87,7 +88,7 @@ export function AdminVerificationPage() {
             <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => decide(id, 'verified')}><BadgeCheck size={16} className="mr-1" />{t('approveVendor')}</Button><Button variant="secondary" onClick={() => decide(id, 'pending')}>{t('requestChanges')}</Button><Button variant="danger" onClick={() => decide(id, 'rejected')}>Reject application</Button></div>
           </Panel>
         )
-      })}</div> : <EmptyState title="Verification queue is clear" body="New vendor applications will appear here." />}
+      })}</div> : <EmptyState title="Verification queue is clear" body="New vendor applications will appear here." illustration={<DoodleShield className="text-primary mx-auto mb-3" />} />}
       <p className="mt-4 text-xs leading-5 text-muted">Identity documents and selfies are intentionally not exposed in this UI. A production review queue must load them through permission-checked, short-lived access.</p>
     </div>
   )
@@ -121,7 +122,7 @@ export function AdminListingsPage() {
             <div className="mt-3 flex gap-2"><Button onClick={() => moderate(product.id, 'approved')}>Approve listing</Button><Button variant="danger" onClick={() => moderate(product.id, 'rejected')}>Reject listing</Button></div>
           </Panel>
         )
-      })}</div> : <EmptyState title="No listings awaiting moderation" body="New vendor listings will appear here before publication." />}
+      })}</div> : <EmptyState title="No listings awaiting moderation" body="New vendor listings will appear here before publication." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
       {other.length ? <Panel className="mt-5"><h2 className="font-display text-lg font-bold">Previously reviewed</h2><div className="mt-3 divide-y divide-line">{other.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{product.name.en}</p><p className="text-xs text-muted">{listings[product.id]?.note}</p></div><div className="flex items-center gap-2"><StatePill tone={listings[product.id]?.status === 'rejected' ? 'error' : 'neutral'}>{listings[product.id]?.status}</StatePill>{listings[product.id]?.status === 'rejected' ? <Button variant="secondary" onClick={() => setListingStatus(product.id, 'approved', 'Approved after resubmission.')}>Approve</Button> : null}</div></div>)}</div></Panel> : null}
     </div>
   )
@@ -184,7 +185,7 @@ export function AdminDisputesPage() {
         <p className="mt-3 text-xs text-muted">Opened: {date(order.audit.at(-1)?.at ?? order.createdAt)} · Target resolution: 48 hours</p>
         <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Resolution explanation (required)</span><textarea rows={3} minLength={10} value={notes[order.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [order.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Summarize evidence reviewed and why this outcome is fair." /></label>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>
-      </Panel>)}</div> : <EmptyState title="No open disputes" body="New buyer reports will be listed here with their order timeline." />}
+      </Panel>)}</div> : <EmptyState title="No open disputes" body="New buyer reports will be listed here with their order timeline." illustration={<DoodleShield className="text-primary mx-auto mb-3" />} />}
     </div>
   )
 }

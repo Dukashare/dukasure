@@ -50,7 +50,7 @@ export function BuyerHome() {
   }
 
   return (
-    <div className="space-y-9">
+    <div className="space-y-9 animate-fade-in-up">
       <section className="grid grid-cols-1 gap-6 rounded-card bg-primary p-5 text-white sm:grid-cols-[1.2fr_0.8fr] sm:p-8 relative overflow-hidden">
         <DoodleCircle className="absolute -top-4 -right-4 text-white/10 animate-doodle-reveal" size={120} />
         <DoodleSparkle className="absolute top-6 right-12 text-accent animate-doodle-reveal" size={20} />
@@ -165,7 +165,7 @@ export function ProductPage() {
   if (!product) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleSearch className="text-primary mx-auto mb-3" />} />
   const currentProduct = product
   const vendor = vendorProfiles[currentProduct.vendorId]
-  if (!vendor) return <EmptyState title={t('sellerUnavailable')} body={t('productUnavailable')} />
+  if (!vendor) return <EmptyState title={t('sellerUnavailable')} body={t('productUnavailable')} illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
   const productReviews = [...currentProduct.reviews, ...(reviews[currentProduct.id] ?? [])]
   const reviewCount = currentProduct.reviewCount + (reviews[currentProduct.id]?.length ?? 0)
   const reviewRating = reviewCount
@@ -461,7 +461,7 @@ export function OrderDetailPage() {
     }
     return (
       <div className="space-y-4">
-        <EmptyState title="Order not found" body={t('ordersFromDatabase')} action={<Link to="/orders" className="text-primary underline">{t('orders')}</Link>} />
+        <EmptyState title="Order not found" body={t('ordersFromDatabase')} action={<Link to="/orders" className="text-primary underline">{t('orders')}</Link>} illustration={<DoodleDelivery className="text-primary mx-auto mb-3" />} />
       </div>
     )
   }

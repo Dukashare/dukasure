@@ -1,120 +1,141 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, CircleDollarSign, PackageCheck, Plus, Store, Wallet } from 'lucide-react'
+import { ArrowRight, CircleDollarSign, PackageCheck, Plus, Store, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
 import { Banner, EmptyState } from '@/components/ui/Feedback'
 import { getVendor, vendors as catalogVendors, type CategoryId } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
-import { type OrderRecord } from '@/domain/orderState'
+import { apiRequest } from '@/lib/api'
 import { useApp, useT } from '@/store/AppState'
-import { DemoNotice, PageTitle, Panel, StatePill, StatCard, useDateFormatter } from '@/app/shared'
+import { useAuth } from '@/store/AuthState'
+import { PageTitle, Panel, StatePill, StatCard } from '@/app/shared'
 
-function useVendorWorkspace() {
-  const { activeVendorId, orders, products, vendors } = useApp()
-  const vendor = getVendor(activeVendorId)
-  const vendorOrders = orders.filter((order) => order.lines.some((line) => products.find((product) => product.id === line.productId)?.vendorId === activeVendorId))
-  const vendorProducts = products.filter((product) => product.vendorId === activeVendorId)
-  return { activeVendorId, vendor, vendorOrders, vendorProducts, vendors }
+// Real backend vendor data hook.
+function useVendorApi() {
+  const { user } = useAuth()
+  const [profile, setProfile] = useState<any>(null)
+  const [products, setProducts] = useState<any[]>([])
+  const [orders, setOrders] = useState<any[]>([])
+  const [earnings, setEarnings] = useState<{ heldKes: number; releasedKes: number; refundedKes: number } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!user) { setLoading(false); return }
+    let cancelled = false
+    async function load() {
+      try {
+        const [profileRes, productsRes, ordersRes, earningsRes] = await Promise.all([
+          apiRequest<{ vendor: any }>('/vendors/me', {}, user),
+          apiRequest<{ products: any[] }>('/vendors/products', {}, user),
+          apiRequest<{ orders: any[] }>('/vendors/orders', {}, user),
+          apiRequest<{ heldKes: number; releasedKes: number; refundedKes: number }>('/vendors/earnings', {}, user),
+        ])
+        if (cancelled) return
+        setProfile(profileRes.vendor)
+        setProducts(productsRes.products)
+        setOrders(ordersRes.orders)
+        setEarnings(earningsRes)
+      } catch (reason) {
+        if (cancelled) return
+        setError(reason instanceof Error ? reason.message : 'Failed to load vendor data')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [user])
+
+  return { profile, products, orders, earnings, loading, error }
 }
 
-function orderAmount(order: OrderRecord) {
-  return order.lines.reduce((total, line) => total + line.unitKes * line.quantity, 0)
-}
-
-function OrderState({ status }: { status: string }) {
-  const t = useT()
-  if (status === 'cancelled') return <StatePill>{t('cancelledOrders')}</StatePill>
-  if (status === 'disputed') return <StatePill tone="error">{t('disputed')}</StatePill>
-  if (status === 'released') return <StatePill tone="success">{t('released')}</StatePill>
-  if (status === 'refunded') return <StatePill>{t('refunded')}</StatePill>
-  if (status === 'pending_payment') return <StatePill tone="warning">Payment pending</StatePill>
-  if (status === 'out_for_delivery') return <StatePill tone="info">{t('outForDelivery')}</StatePill>
-  if (status === 'delivered') return <StatePill tone="warning">{t('delivered')}</StatePill>
-  return <StatePill tone="success">{status === 'preparing' ? t('preparing') : t('heldFunds')}</StatePill>
-}
 
 export function VendorOverviewPage() {
-  const { vendor, vendorOrders, vendorProducts, vendors } = useVendorWorkspace()
+  const { profile, products, orders, earnings, loading, error } = useVendorApi()
   const t = useT()
-  const date = useDateFormatter()
-  if (!vendor) return <EmptyState title="Vendor account unavailable" body="Choose a valid preview account." />
-  const held = vendorOrders.filter((order) => ['funds_held', 'preparing', 'out_for_delivery', 'delivered', 'disputed'].includes(order.status)).reduce((sum, order) => sum + orderAmount(order), 0)
-  const released = vendorOrders.filter((order) => order.status === 'released').reduce((sum, order) => sum + orderAmount(order), 0)
-  const completed = vendorOrders.filter((order) => order.status === 'released').length
-  const pending = vendorOrders.filter((order) => !['released', 'refunded', 'cancelled'].includes(order.status)).length
+
+  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading vendor data...</p>
+  if (error) return <p className="p-6 text-center text-sm text-alert-ink">{error}</p>
+  if (!profile) return <EmptyState title="Vendor profile not found" body="Create a vendor profile to get started." />
+
+  const held = earnings?.heldKes ?? 0
+  const released = earnings?.releasedKes ?? 0
+  const pending = orders.filter((o: any) => !['released', 'refunded', 'cancelled', 'completed'].includes(o.orderStatus)).length
+
   return (
     <div>
-      <PageTitle eyebrow={t('vendor')} title={`Good ${getGreeting()}, ${vendor.name}`} description="A clear view of orders, protected funds, and your shop health." />
-      {vendors[vendor.id]?.status !== 'verified' ? <Banner tone="alert" title="Your shop is not yet verified">{vendors[vendor.id]?.note || 'Complete the verification checklist before accepting protected payments.'}</Banner> : null}
+      <PageTitle eyebrow={t('vendor')} title={`Welcome, ${profile.displayName}`} description="A clear view of orders, protected funds, and your shop health." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t('newOrder')} value={String(pending)} detail={t('ordersInProgress')} icon={PackageCheck} />
         <StatCard label={t('heldFunds')} value={formatKes(held)} detail="Not withdrawable while held" icon={Wallet} />
-        <StatCard label={t('releasedTotal')} value={formatKes(released)} detail="Released demo transactions" icon={CircleDollarSign} />
-        <StatCard label={t('products')} value={String(vendorProducts.length)} detail={`${completed} completed orders`} icon={Store} />
+        <StatCard label={t('releasedTotal')} value={formatKes(released)} detail="Released transactions" icon={CircleDollarSign} />
+        <StatCard label={t('products')} value={String(products.length)} detail={`${orders.filter((o: any) => o.orderStatus === 'completed').length} completed orders`} icon={Store} />
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
         <Panel>
           <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/vendor/orders" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
-          {vendorOrders.length ? <div className="mt-3 divide-y divide-line">{vendorOrders.slice(0, 4).map((order) => <Link key={order.id} to="/vendor/orders" className="flex items-center justify-between gap-3 py-3"><div><p className="font-medium">{order.id}</p><p className="mt-1 text-xs text-muted">{date(order.createdAt)}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{formatKes(orderAmount(order))}</p><div className="mt-1"><OrderState status={order.status} /></div></div></Link>)}</div> : <p className="mt-4 text-sm text-muted">{t('noVendorOrders')}</p>}
+          {orders.length ? <div className="mt-3 divide-y divide-line">{orders.slice(0, 4).map((order: any) => <Link key={order.id} to="/vendor/orders" className="flex items-center justify-between gap-3 py-3"><div><p className="font-medium">{order.id}</p><p className="mt-1 text-xs text-muted">{new Date(order.createdAt).toLocaleDateString()}</p></div><div className="text-right"><p className="font-semibold tabular-nums">{formatKes(order.amountKes)}</p><div className="mt-1"><StatePill tone="success">{order.orderStatus}</StatePill></div></div></Link>)}</div> : <p className="mt-4 text-sm text-muted">{t('noVendorOrders')}</p>}
         </Panel>
         <Panel>
           <h2 className="font-display text-lg font-bold">Shop health</h2>
-          <div className="mt-4 flex items-center justify-between"><span className="text-sm text-muted">{t('verification')}</span>{vendors[vendor.id]?.status === 'verified' ? <StatePill tone="success"><BadgeCheck size={14} />{t('approved')}</StatePill> : <StatePill tone="warning">{t('pendingReview')}</StatePill>}</div>
-          <div className="mt-3 flex items-center justify-between"><span className="text-sm text-muted">Customer rating</span><span className="font-semibold">{vendor.trustScore == null ? '—' : `${(vendor.trustScore / 20).toFixed(1)} / 5`}</span></div>
-          <div className="mt-3 flex items-center justify-between"><span className="text-sm text-muted">Active listings</span><span className="font-semibold">{vendorProducts.length}</span></div>
+          <div className="mt-4 flex items-center justify-between"><span className="text-sm text-muted">{t('verification')}</span><StatePill tone={profile.status === 'verified' ? 'success' : 'warning'}>{profile.status}</StatePill></div>
+          <div className="mt-3 flex items-center justify-between"><span className="text-sm text-muted">City</span><span className="font-semibold">{profile.city}</span></div>
+          <div className="mt-3 flex items-center justify-between"><span className="text-sm text-muted">Active listings</span><span className="font-semibold">{products.length}</span></div>
           <Link to="/vendor/account" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline">{t('verification')}<ArrowRight size={15} /></Link>
         </Panel>
       </div>
-      <div className="mt-4"><DemoNotice>Totals use sample transactions and do not represent real payouts or withdrawable cash.</DemoNotice></div>
     </div>
   )
 }
 
 export function VendorOrdersPage() {
-  const { activeVendorId, vendor, vendorOrders, vendorProducts, vendors } = useVendorWorkspace()
-  const { apply } = useApp()
+  const { user } = useAuth()
+  const { orders: vendorOrders, loading, error: loadError } = useVendorApi()
   const t = useT()
-  const date = useDateFormatter()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const verified = vendor ? vendors[vendor.id]?.status === 'verified' : false
+  const [busy, setBusy] = useState(false)
 
-  function action(order: OrderRecord, type: 'prepare' | 'dispatch') {
+  async function generateOtp(orderId: string) {
+    if (!user) return
+    setBusy(true)
     setError('')
-    const result = type === 'prepare'
-      ? apply(order.id, { type: 'start_preparing' })
-      : apply(order.id, { type: 'dispatch', otp: String(Math.floor(1000 + Math.random() * 9000)) })
-    if (!result) setError('Order was not found.')
-    else if (!result.ok) setError(`Order action unavailable: ${result.error}`)
-    else setMessage(type === 'prepare' ? 'Order moved to preparing.' : 'Order dispatched. A delivery code was generated for the buyer.')
+    try {
+      const { apiRequest } = await import('@/lib/api')
+      const data = await apiRequest<{ otp: string; expiresAt: string }>(`/orders/${orderId}/delivery-otp`, { method: 'POST' }, user)
+      setMessage(`Delivery OTP generated: ${data.otp} (expires ${new Date(data.expiresAt).toLocaleString()}). Share with buyer.`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Failed to generate OTP')
+    } finally {
+      setBusy(false)
+    }
   }
+
+  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading orders...</p>
+  if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
 
   return (
     <div>
-      <PageTitle title={t('orders')} description={vendor ? `Orders for ${vendor.name}. Payment totals exclude delivery fees.` : undefined} />
-      {!verified ? <Banner tone="alert" title={t('checkoutClosed')}>This seller cannot process orders until an administrator verifies the account.</Banner> : null}
+      <PageTitle title={t('orders')} description="Orders for your shop. Payment totals exclude delivery fees." />
       {message ? <p role="status" className="mb-3 text-sm text-primary">{message}</p> : null}
       {error ? <Banner tone="alert">{error}</Banner> : null}
-      {vendorOrders.length ? <div className="space-y-3">{vendorOrders.map((order) => {
-        const orderProducts = order.lines.map((line) => ({ line, product: vendorProducts.find((product) => product.id === line.productId) })).filter((item) => item.product)
-        const amount = orderAmount(order)
+      {vendorOrders.length ? <div className="space-y-3">{vendorOrders.map((order: any) => {
+        const amount = order.amountKes
         return (
           <Panel key={order.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{date(order.createdAt)} · {order.address.area}</p></div><div className="text-right"><p className="font-display font-semibold tabular-nums">{formatKes(amount)}</p><OrderState status={order.status} /></div></div>
-            <div className="mt-4 border-t border-line pt-3">{orderProducts.map(({ line, product }) => product ? <p key={line.productId} className="text-sm">{product.name.en} <span className="text-muted">× {line.quantity}</span></p> : null)}</div>
-            <p className="mt-3 text-sm text-muted">Buyer: {order.address.name} · {order.address.phone}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{new Date(order.createdAt).toLocaleDateString()} · {order.address?.area}</p></div><div className="text-right"><p className="font-display font-semibold tabular-nums">{formatKes(amount)}</p><StatePill tone="success">{order.orderStatus}</StatePill></div></div>
+            <p className="mt-3 text-sm text-muted">Buyer: {order.address?.name} · {order.address?.phone}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {order.status === 'funds_held' ? <Button disabled={!verified} onClick={() => action(order, 'prepare')}>{t('prepareOrder')}</Button> : null}
-              {order.status === 'preparing' ? <Button disabled={!verified} onClick={() => action(order, 'dispatch')}>{t('markDispatched')}</Button> : null}
-              {order.status === 'out_for_delivery' ? <StatePill tone="info">{t('awaitingCode')}</StatePill> : null}
-              {order.status === 'delivered' ? <StatePill tone="warning">{t('awaitingBuyer')}</StatePill> : null}
-              {order.status === 'disputed' ? <StatePill tone="error">{t('disputeOpen')}</StatePill> : null}
+              {order.orderStatus === 'placed' || order.orderStatus === 'preparing' ? <Button disabled={busy} onClick={() => generateOtp(order.id)}>{busy ? 'Generating...' : 'Generate delivery OTP'}</Button> : null}
+              {order.orderStatus === 'out_for_delivery' ? <StatePill tone="info">Awaiting buyer confirmation</StatePill> : null}
+              {order.orderStatus === 'delivered' ? <StatePill tone="warning">Awaiting auto-release</StatePill> : null}
+              {order.orderStatus === 'disputed' ? <StatePill tone="error">Dispute open</StatePill> : null}
             </div>
           </Panel>
         )
       })}</div> : <EmptyState title={t('noVendorOrders')} body="New protected orders will appear here after payment is confirmed." />}
-      <p className="mt-4 text-xs text-muted">Seller account: {vendor?.name ?? activeVendorId}. Vendor visibility is a local demo, not access control.</p>
     </div>
   )
 }
@@ -127,9 +148,10 @@ const sampleImages = [
 ]
 
 export function VendorProductsPage() {
-  const { activeVendorId, vendor, vendorProducts } = useVendorWorkspace()
-  const { addProduct, listings, setListingStatus, setProductStock, vendors } = useApp()
-  const t = useT()
+  const { user } = useAuth()
+  const { products: vendorProducts, loading, error: loadError } = useVendorApi()
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [nameSw, setNameSw] = useState('')
@@ -137,37 +159,48 @@ export function VendorProductsPage() {
   const [descriptionSw, setDescriptionSw] = useState('')
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
-  const [category, setCategory] = useState<CategoryId>('home')
+  const [category, setCategory] = useState('home')
   const [image, setImage] = useState(sampleImages[0].image)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const t = useT()
 
-  function createListing(event: FormEvent) {
+
+  async function createListing(event: FormEvent) {
     event.preventDefault()
     const priceKes = Number(price)
     const stockCount = Number(stock)
     if (!name.trim() || !nameSw.trim() || !description.trim() || !descriptionSw.trim() || !Number.isInteger(priceKes) || priceKes < 1 || !Number.isInteger(stockCount) || stockCount < 0) {
       return setError('Complete both names and descriptions, and enter a valid price and stock count.')
     }
-    if (!vendor || vendors[vendor.id]?.status !== 'verified') return setError('Complete seller verification before creating listings.')
-    addProduct({
-      vendorId: activeVendorId,
-      category,
-      priceKes,
-      stock: stockCount,
-      image,
-      name: { en: name.trim(), sw: nameSw.trim() },
-      description: { en: description.trim(), sw: descriptionSw.trim() },
-    })
-    setName('')
-    setNameSw('')
-    setDescription('')
-    setDescriptionSw('')
-    setPrice('')
-    setStock('')
-    setShowForm(false)
-    setError('')
-    setMessage('Listing submitted for moderation. It will not appear in the marketplace until approved.')
+    if (!user) return setError('Sign in required.')
+    setSubmitting(true)
+    try {
+      const { apiRequest } = await import('@/lib/api')
+      await apiRequest('/vendors/products', {
+        method: 'POST',
+        body: JSON.stringify({
+          category,
+          name: { en: name.trim(), sw: nameSw.trim() },
+          description: { en: description.trim(), sw: descriptionSw.trim() },
+          priceKes,
+          stock: stockCount,
+          imageUrl: image,
+        }),
+      }, user)
+      setName('')
+      setNameSw('')
+      setDescription('')
+      setDescriptionSw('')
+      setPrice('')
+      setStock('')
+      setShowForm(false)
+      setError('')
+      setMessage('Listing submitted for moderation.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Failed to create product')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -188,20 +221,18 @@ export function VendorProductsPage() {
             <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-medium">{t('description')} (Kiswahili)</span><textarea rows={3} value={descriptionSw} onChange={(event) => setDescriptionSw(event.target.value)} className="w-full rounded-control border border-line bg-surface p-3" required /></label>
             <p className="text-xs leading-5 text-muted sm:col-span-2">{t('listingReviewNote')}</p>
             {error ? <p role="alert" className="text-sm text-alert-ink sm:col-span-2">{error}</p> : null}
-            <Button type="submit" className="sm:col-span-2">{t('submitForReview')}</Button>
+            <Button type="submit" className="sm:col-span-2" disabled={submitting}>{submitting ? 'Submitting...' : t('submitForReview')}</Button>
           </form>
         </Panel>
       ) : null}
+      {loading ? <p className="text-sm text-muted">Loading products...</p> : null}
+      {loadError ? <p className="text-sm text-alert-ink">{loadError}</p> : null}
       <div className="space-y-3">
-        {vendorProducts.map((product) => {
-          const listing = listings[product.id]
+        {vendorProducts.map((product: any) => {
           return (
             <Panel key={product.id} className="flex flex-wrap items-center gap-4">
-              <img src={product.image} alt="" className="h-16 w-16 rounded-control object-cover" />
-              <div className="min-w-0 flex-1"><h2 className="font-semibold">{product.name.en}</h2><p className="mt-1 text-sm text-muted">{formatKes(product.priceKes)} · {listing?.status ?? 'pending'}</p><p className="mt-1 text-xs text-muted">{listing?.note || 'No moderation note'}</p></div>
-              <label className="flex items-center gap-2 text-sm"><span>Stock</span><input type="number" min="0" value={product.stock} onChange={(event) => { const count = Number(event.target.value); if (Number.isInteger(count) && count >= 0) setProductStock(product.id, count) }} className="h-10 w-20 rounded-control border border-line px-2 tabular-nums" /></label>
-              {listing?.status === 'approved' ? <Button variant="secondary" onClick={() => setListingStatus(product.id, 'archived')}>Archive</Button> : null}
-              {listing?.status === 'archived' ? <Button variant="secondary" onClick={() => setListingStatus(product.id, 'pending')}>Resubmit</Button> : null}
+              <img src={product.imageUrl || '/media/basket.jpg'} alt="" className="h-16 w-16 rounded-control object-cover" />
+              <div className="min-w-0 flex-1"><h2 className="font-semibold">{product.name?.en ?? product.name}</h2><p className="mt-1 text-sm text-muted">{formatKes(product.priceKes)} · {product.status}</p><p className="mt-1 text-xs text-muted">Stock: {product.stock} · {product.category}</p></div>
             </Panel>
           )
         })}
@@ -211,20 +242,24 @@ export function VendorProductsPage() {
 }
 
 export function VendorEarningsPage() {
-  const { vendorOrders } = useVendorWorkspace()
+  const { earnings, loading, error: loadError } = useVendorApi()
   const t = useT()
-  const date = useDateFormatter()
-  const held = vendorOrders.filter((order) => ['funds_held', 'preparing', 'out_for_delivery', 'delivered', 'disputed'].includes(order.status)).reduce((sum, order) => sum + orderAmount(order), 0)
-  const released = vendorOrders.filter((order) => order.status === 'released').reduce((sum, order) => sum + orderAmount(order), 0)
-  const refunds = vendorOrders.filter((order) => order.status === 'refunded').reduce((sum, order) => sum + orderAmount(order), 0)
-  const rows = [...vendorOrders].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading earnings...</p>
+  if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
+
+  const held = earnings?.heldKes ?? 0
+  const released = earnings?.releasedKes ?? 0
+  const refunds = earnings?.refundedKes ?? 0
+
   return (
     <div>
       <PageTitle title={t('earnings')} description="Funds held in escrow are not available for withdrawal. Released payouts need a backend payout integration." />
-      <div className="grid gap-3 sm:grid-cols-3"><StatCard label={t('heldFunds')} value={formatKes(held)} detail="Not withdrawable" icon={Wallet} /><StatCard label={t('releasedTotal')} value={formatKes(released)} detail="Released demo sales" icon={CircleDollarSign} /><StatCard label={t('refunded')} value={formatKes(refunds)} detail="Returned to buyer" /></div>
+      <div className="grid gap-3 sm:grid-cols-3"><StatCard label={t('heldFunds')} value={formatKes(held)} detail="Not withdrawable" icon={Wallet} /><StatCard label={t('releasedTotal')} value={formatKes(released)} detail="Released transactions" icon={CircleDollarSign} /><StatCard label={t('refunded')} value={formatKes(refunds)} detail="Returned to buyer" /></div>
       <Panel className="mt-5">
-        <h2 className="font-display text-lg font-bold">Transaction history</h2>
-        {rows.length ? <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[35rem] text-left text-sm"><thead><tr className="border-b border-line text-xs text-muted"><th className="py-3 pr-3">Reference</th><th className="py-3 pr-3">Date</th><th className="py-3 pr-3">Type</th><th className="py-3 pr-3">Amount</th><th className="py-3">Status</th></tr></thead><tbody>{rows.map((order) => <tr key={order.id} className="border-b border-line last:border-0"><td className="py-3 pr-3 font-medium">{order.id}</td><td className="py-3 pr-3">{date(order.createdAt)}</td><td className="py-3 pr-3">{order.status === 'cancelled' ? t('cancelledOrders') : order.status === 'refunded' ? t('refunded') : order.status === 'released' ? t('released') : t('heldFunds')}</td><td className="py-3 pr-3 tabular-nums">{formatKes(orderAmount(order))}</td><td className="py-3"><OrderState status={order.status} /></td></tr>)}</tbody></table></div> : <p className="mt-4 text-sm text-muted">{t('noVendorOrders')}</p>}
+        <h2 className="font-display text-lg font-bold">Earnings summary</h2>
+        <p className="mt-3 text-sm text-muted">Held: {formatKes(held)} · Released: {formatKes(released)} · Refunded: {formatKes(refunds)}</p>
+        <p className="mt-2 text-xs text-muted">Payout history requires a backend payout integration (not yet implemented).</p>
       </Panel>
     </div>
   )
@@ -281,7 +316,3 @@ export function VendorAccountPage() {
   )
 }
 
-function getGreeting() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-}

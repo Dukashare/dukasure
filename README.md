@@ -46,7 +46,8 @@ No sample products are inserted. The catalog stays empty until real vendors and 
 - `src/domain/orderState.ts` defines the order and escrow transition rules independently of the UI.
 - `src/lib/api.ts` sends frontend requests to the backend and attaches Firebase ID tokens to protected calls.
 - `src/store/AppState.tsx` loads catalog and order data from the API; the cart and delivery form remain transient browser state.
-- `backend/` contains the REST API, Firebase ID-token middleware, PostgreSQL connection, and SQL migrations.
+- `backend/src/routes/` contains health, products, orders, users, payments, vendors, admin, disputes, and notifications endpoints.
+- `backend/src/lib/daraja.ts` implements M-Pesa Daraja STK Push integration.
 - `src/locales/` contains manually maintained English and Kiswahili interface strings.
 - `public/manifest.webmanifest` and `public/sw.js` provide the installable PWA shell and static-asset caching.
 

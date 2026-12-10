@@ -158,3 +158,124 @@ Current authenticated user profile. Requires authentication.
 - Order creation does not initiate M-Pesa or collect money; orders remain `paymentStatus: pending` and can be cancelled.
 - Vendor and operations routes are not exposed because their server-authorized workflows are not implemented.
 - `backend/src/lib/api.ts` (`apiRequest`) is the frontend client; it throws `ApiError` with the server's `error` message and HTTP status.
+
+---
+
+## Payments (`/api/v1/payments`)
+
+### `POST /api/v1/payments/stk-push`
+Initiate M-Pesa STK Push for an unpaid order. Requires buyer role.
+
+**Body:** `{ orderId: uuid, phone: "254XXXXXXXXX" }`
+**Headers:** `Idempotency-Key` (optional, max 128 chars)
+
+**Response** `201`: `{ paymentId, checkoutRequestId, status: "pending", customerMessage }`
+
+### `POST /api/v1/payments/callback`
+Daraja payment callback (no auth). Idempotent — duplicate callbacks are no-ops.
+
+**Response** `200`: `{ ResultCode: 0, ResultDesc: "Accepted" }`
+
+### `GET /api/v1/payments/:id`
+Payment status. Requires authentication.
+
+---
+
+## Vendors (`/api/v1/vendors`)
+
+### `POST /api/v1/vendors/profile`
+Create/update vendor profile. Requires vendor role.
+
+**Body:** `{ displayName, city, bio?: { en, sw } }`
+
+### `GET /api/v1/vendors/me`
+Own vendor profile. Requires vendor role.
+
+### `POST /api/v1/vendors/kyc`
+Submit KYC note. Requires vendor role.
+
+**Body:** `{ note: string }`
+
+### `GET /api/v1/vendors/products`
+List vendor's products. Requires vendor role.
+
+### `POST /api/v1/vendors/products`
+Create product (requires verified vendor). Requires vendor role.
+
+**Body:** `{ category, name: { en, sw }, description?, priceKes, stock, imageUrl? }`
+
+### `PATCH /api/v1/vendors/products/:id`
+Update product fields. Requires vendor role.
+
+### `GET /api/v1/vendors/orders`
+Vendor's orders. Requires vendor role.
+
+### `GET /api/v1/vendors/earnings`
+Held/released/refunded totals. Requires vendor role.
+
+---
+
+## Admin (`/api/v1/admin`)
+
+All require `operations` role.
+
+### `GET /api/v1/admin/vendors`
+Vendor verification queue.
+
+### `PATCH /api/v1/admin/vendors/:id/verify`
+Approve/reject vendor. **Body:** `{ status: "verified" | "rejected", note? }`
+
+### `GET /api/v1/admin/listings`
+Listing moderation queue.
+
+### `PATCH /api/v1/admin/listings/:id/moderate`
+Approve/reject/archive listing. **Body:** `{ status: "approved" | "rejected" | "archived" }`
+
+### `GET /api/v1/admin/transactions`
+Payments + escrows (last 100 each).
+
+### `GET /api/v1/admin/audit`
+Audit log (last 200 events).
+
+---
+
+## Disputes (`/api/v1/disputes`)
+
+### `POST /api/v1/disputes/orders/:orderId`
+Open a dispute (buyer only). Freezes escrow, cancels auto-release.
+
+**Body:** `{ reason, description, evidence?: string[] }`
+
+### `GET /api/v1/disputes/orders/:orderId`
+List disputes for an order.
+
+### `PATCH /api/v1/disputes/:id`
+Resolve dispute (ops only). **Body:** `{ resolution: "release" | "refund", note }`
+
+---
+
+## Notifications (`/api/v1/notifications`)
+
+### `GET /api/v1/notifications`
+List user's notifications.
+
+### `PATCH /api/v1/notifications/:id/read`
+Mark notification as read.
+
+### `POST /api/v1/notifications/read-all`
+Mark all as read.
+
+---
+
+## Delivery & Auto-Release (orders)
+
+### `POST /api/v1/orders/:id/delivery-otp`
+Generate delivery OTP (vendor/ops). Sets order to `out_for_delivery`.
+
+### `POST /api/v1/orders/:id/confirm-delivery`
+Confirm delivery with OTP (buyer). Sets `auto_release_at = now() + 72h`. Freezes if dispute open.
+
+**Body:** `{ otp: "123456" }`
+
+### `POST /api/v1/orders/process-auto-releases`
+Process expired escrows (ops). Releases funds for orders past deadline with no open dispute.

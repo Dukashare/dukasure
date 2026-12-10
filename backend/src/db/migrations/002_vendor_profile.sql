@@ -1,3 +1,3 @@
 ALTER TABLE vendors
-  ADD COLUMN city text NOT NULL DEFAULT '',
-  ADD COLUMN bio jsonb NOT NULL DEFAULT '{"en":"","sw":""}'::jsonb;
+  ADD COLUMN IF NOT EXISTS city text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS bio jsonb NOT NULL DEFAULT '{"en":"","sw":""}'::jsonb;

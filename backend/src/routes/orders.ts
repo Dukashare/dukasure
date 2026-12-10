@@ -1,9 +1,11 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { config } from '../config.js'
 import { pool } from '../db/pool.js'
-import { requireUser } from '../auth/requireUser.js'
+import { requireRole, requireUser } from '../auth/requireUser.js'
+
+export const ordersRouter = Router()
 
 const createOrderSchema = z.object({
   items: z.array(z.object({
@@ -19,7 +21,190 @@ const createOrderSchema = z.object({
   }),
 }).strict()
 
-export const ordersRouter = Router()
+// Generate a delivery OTP (vendor only).
+ordersRouter.post('/:id/delivery-otp', requireUser, requireRole('vendor', 'operations'), async (req, res, next) => {
+  const id = z.string().uuid().safeParse(req.params.id)
+  if (!id.success) {
+    res.status(400).json({ error: 'Invalid order ID' })
+    return
+  }
+
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const order = await client.query<{ orderStatus: string; paymentStatus: string }>(
+      `SELECT order_status AS "orderStatus", payment_status AS "paymentStatus"
+       FROM orders WHERE id = $1 FOR UPDATE`,
+      [id.data],
+    )
+    if (!order.rowCount) {
+      await client.query('ROLLBACK')
+      res.status(404).json({ error: 'Order not found' })
+      return
+    }
+    if (order.rows[0].orderStatus !== 'placed' && order.rows[0].orderStatus !== 'preparing') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'Order is not ready for delivery' })
+      return
+    }
+    if (order.rows[0].paymentStatus !== 'confirmed') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'Payment must be confirmed before delivery' })
+      return
+    }
+
+    const otp = String(randomInt(100000, 999999))
+    const hash = createHash('sha256').update(otp).digest('hex')
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
+
+    await client.query(
+      `UPDATE orders SET delivery_otp_hash = $1, delivery_otp_expires_at = $2, order_status = 'out_for_delivery', updated_at = now()
+       WHERE id = $3`,
+      [hash, expiresAt, id.data],
+    )
+
+    await client.query(
+      `INSERT INTO audit_events (actor_id, actor_role, entity_type, entity_id, action, payload)
+       VALUES ($1, $2, 'order', $3, 'delivery_otp_generated', $4)`,
+      [req.user!.id, req.user!.role, id.data, JSON.stringify({ expiresAt })],
+    )
+
+    await client.query('COMMIT')
+    // In production, OTP is sent to buyer via SMS; returned here for demo/testing.
+    res.json({ orderId: id.data, otp, expiresAt })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    next(error)
+  } finally {
+    client.release()
+  }
+})
+
+// Buyer confirms delivery with OTP.
+ordersRouter.post('/:id/confirm-delivery', requireUser, requireRole('buyer'), async (req, res, next) => {
+  const id = z.string().uuid().safeParse(req.params.id)
+  const body = z.object({ otp: z.string().length(6) }).safeParse(req.body)
+  if (!id.success || !body.success) {
+    res.status(400).json({ error: 'Invalid request' })
+    return
+  }
+
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const order = await client.query<{
+      orderStatus: string; buyerId: string; otpHash: string | null; otpExpires: Date | null; escrowStatus: string
+    }>(
+      `SELECT order_status AS "orderStatus", buyer_id AS "buyerId", delivery_otp_hash AS "otpHash",
+              delivery_otp_expires_at AS "otpExpires", escrow_status AS "escrowStatus"
+       FROM orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE`,
+      [id.data, req.user!.id],
+    )
+    if (!order.rowCount) {
+      await client.query('ROLLBACK')
+      res.status(404).json({ error: 'Order not found' })
+      return
+    }
+    const o = order.rows[0]
+    if (o.orderStatus !== 'out_for_delivery') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'Order is not out for delivery' })
+      return
+    }
+    if (!o.otpHash || !o.otpExpires || new Date() > new Date(o.otpExpires)) {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'OTP expired or not generated' })
+      return
+    }
+    const submittedHash = createHash('sha256').update(body.data.otp).digest('hex')
+    if (submittedHash !== o.otpHash) {
+      await client.query('ROLLBACK')
+      res.status(400).json({ error: 'Invalid OTP' })
+      return
+    }
+
+    const autoReleaseAt = new Date(Date.now() + 72 * 60 * 60 * 1000)
+
+    await client.query(
+      `UPDATE orders SET order_status = 'delivered', delivery_confirmed_at = now(), delivery_otp_hash = NULL, auto_release_at = $1, updated_at = now()
+       WHERE id = $2`,
+      [autoReleaseAt, id.data],
+    )
+
+    // Freeze check: if an open dispute exists, don't schedule auto-release.
+    const dispute = await client.query(
+      `SELECT 1 FROM disputes WHERE order_id = $1 AND status IN ('open', 'under_review')`,
+      [id.data],
+    )
+    if (dispute.rowCount) {
+      await client.query(`UPDATE orders SET auto_release_at = NULL WHERE id = $1`, [id.data])
+      await client.query(`UPDATE escrow_holds SET status = 'frozen', frozen_at = now(), updated_at = now() WHERE order_id = $1`, [id.data])
+    }
+
+    await client.query(
+      `INSERT INTO audit_events (actor_id, actor_role, entity_type, entity_id, action, payload)
+       VALUES ($1, 'buyer', 'order', $2, 'delivery_confirmed', $3)`,
+      [req.user!.id, id.data, JSON.stringify({ autoReleaseAt: dispute.rowCount ? null : autoReleaseAt })],
+    )
+
+    await client.query('COMMIT')
+    res.json({ orderId: id.data, orderStatus: 'delivered', autoReleaseAt: dispute.rowCount ? null : autoReleaseAt })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    next(error)
+  } finally {
+    client.release()
+  }
+})
+
+// Process auto-releases (admin/ops or cron).
+ordersRouter.post('/process-auto-releases', requireUser, requireRole('operations'), async (_req, res, next) => {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const due = await client.query<{ id: string; orderId: string }>(
+      `SELECT eh.id, eh.order_id AS "orderId"
+       FROM escrow_holds eh
+       JOIN orders o ON o.id = eh.order_id
+       WHERE eh.status = 'held'
+         AND o.auto_release_at IS NOT NULL
+         AND o.auto_release_at <= now()
+         AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.status IN ('open', 'under_review'))`,
+    )
+
+    let released = 0
+    for (const row of due.rows) {
+      await client.query(
+        `UPDATE escrow_holds SET status = 'released', released_at = now(), updated_at = now() WHERE id = $1`,
+        [row.id],
+      )
+      await client.query(
+        `UPDATE orders SET order_status = 'completed', escrow_status = 'released', updated_at = now() WHERE id = $1`,
+        [row.orderId],
+      )
+      await client.query(
+        `INSERT INTO ledger_entries (order_id, entry_type, account, amount_kes, description, idempotency_key)
+         SELECT $1, 'debit', 'escrow_hold', amount_kes, 'Auto-release to vendor', 'auto-release-' || $1
+         FROM escrow_holds WHERE id = $2`,
+        [row.orderId, row.id],
+      )
+      await client.query(
+        `INSERT INTO audit_events (entity_type, entity_id, action, payload)
+         VALUES ('order', $1, 'auto_release', $2)`,
+        [row.orderId, JSON.stringify({ releasedAt: new Date().toISOString() })],
+      )
+      released++
+    }
+
+    await client.query('COMMIT')
+    res.json({ processed: released })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    next(error)
+  } finally {
+    client.release()
+  }
+})
 
 ordersRouter.get('/', requireUser, async (req, res, next) => {
   try {

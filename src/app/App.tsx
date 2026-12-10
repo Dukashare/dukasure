@@ -16,6 +16,8 @@ import {
   VendorProfilePage,
 } from '@/app/BuyerPages'
 import { RetryBanner } from '@/components/ui/Feedback'
+import { VendorOverviewPage, VendorOrdersPage, VendorProductsPage, VendorEarningsPage, VendorAccountPage } from '@/app/VendorPages'
+import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
 import { formatUserFacingError } from '@/lib/errors'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
@@ -26,6 +28,16 @@ const navigation: NavItem[] = [
   { to: '/orders', label: 'orders', icon: Package },
   { to: '/profile', label: 'profile', icon: UserRound },
 ]
+
+function RoleRequired({ children, roles }: { children: ReactNode; roles: Array<'buyer' | 'vendor' | 'operations'> }) {
+  const { loading, user, role } = useAuth()
+  const t = useT()
+  const location = useLocation()
+  if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
+  if (!user) return <SignInPage returnTo={location.pathname} />
+  if (!role || !roles.includes(role)) return <Navigate to="/" replace />
+  return children
+}
 
 function AuthRequired({ children }: { children: ReactNode }) {
   const { loading, user } = useAuth()
@@ -145,9 +157,20 @@ function RoutedApp() {
         <Route path="/checkout" element={<AuthRequired><CheckoutPage /></AuthRequired>} />
         <Route path="/orders" element={<AuthRequired><OrdersPage /></AuthRequired>} />
         <Route path="/orders/:orderId" element={<AuthRequired><OrderDetailPage /></AuthRequired>} />
-        <Route path="/profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
-        <Route path="/sign-in" element={<><BuyerHome /><SignInPage returnTo="/" /></>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
+      <Route path="/sign-in" element={<><BuyerHome /><SignInPage returnTo="/" /></>} />
+      <Route path="/vendor" element={<RoleRequired roles={['vendor']}><VendorOverviewPage /></RoleRequired>} />
+      <Route path="/vendor/orders" element={<RoleRequired roles={['vendor']}><VendorOrdersPage /></RoleRequired>} />
+      <Route path="/vendor/products" element={<RoleRequired roles={['vendor']}><VendorProductsPage /></RoleRequired>} />
+      <Route path="/vendor/earnings" element={<RoleRequired roles={['vendor']}><VendorEarningsPage /></RoleRequired>} />
+      <Route path="/vendor/account" element={<RoleRequired roles={['vendor']}><VendorAccountPage /></RoleRequired>} />
+      <Route path="/admin" element={<RoleRequired roles={['operations']}><AdminOverviewPage /></RoleRequired>} />
+      <Route path="/admin/verification" element={<RoleRequired roles={['operations']}><AdminVerificationPage /></RoleRequired>} />
+      <Route path="/admin/listings" element={<RoleRequired roles={['operations']}><AdminListingsPage /></RoleRequired>} />
+      <Route path="/admin/transactions" element={<RoleRequired roles={['operations']}><AdminTransactionsPage /></RoleRequired>} />
+      <Route path="/admin/disputes" element={<RoleRequired roles={['operations']}><AdminDisputesPage /></RoleRequired>} />
+      <Route path="/admin/users" element={<RoleRequired roles={['operations']}><AdminUsersPage /></RoleRequired>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   )

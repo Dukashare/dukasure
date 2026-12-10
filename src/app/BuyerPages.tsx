@@ -9,6 +9,7 @@ import { Banner, EmptyState, RetryBanner } from '@/components/ui/Feedback'
 import { PendingMark, TrustScore, VerifiedMark } from '@/components/trust/TrustMarks'
 import type { CategoryId, Product } from '@/data/catalog'
 import { formatUserFacingError, toUserFacingError, type UserFacingError } from '@/lib/errors'
+import { DoodleSparkle, DoodleCircle, DoodleEmptyCart } from '@/components/doodles'
 import { formatKes, formatPhone, isKePhone } from '@/lib/format'
 import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
@@ -50,7 +51,9 @@ export function BuyerHome() {
 
   return (
     <div className="space-y-9">
-      <section className="grid grid-cols-1 gap-6 rounded-card bg-primary p-5 text-white sm:grid-cols-[1.2fr_0.8fr] sm:p-8">
+      <section className="grid grid-cols-1 gap-6 rounded-card bg-primary p-5 text-white sm:grid-cols-[1.2fr_0.8fr] sm:p-8 relative overflow-hidden">
+        <DoodleCircle className="absolute -top-4 -right-4 text-white/10 animate-doodle-reveal" size={120} />
+        <DoodleSparkle className="absolute top-6 right-12 text-accent animate-doodle-reveal" size={20} />
         <div className="self-center">
           <p className="text-sm font-medium text-white/80">{t('tagline')}</p>
           <h1 className="mt-2 max-w-xl font-display text-3xl font-bold leading-tight sm:text-4xl">{t('marketingHeading')}</h1>
@@ -262,7 +265,7 @@ export function CartPage() {
   const lines = cart.map((line) => ({ ...line, product: products.find((product) => product.id === line.productId) })).filter((line) => line.product)
   const vendor = lines[0]?.product ? vendorProfiles[lines[0].product.vendorId] : undefined
   const subtotal = lines.reduce((sum, line) => sum + (line.product?.priceKes ?? 0) * line.quantity, 0)
-  if (!lines.length) return <EmptyState title={t('cartEmpty')} body={t('cartEmptyBody')} action={<Link to="/explore" className="inline-flex min-h-11 items-center text-primary underline">{t('browse')}</Link>} />
+  if (!lines.length) return <EmptyState title={t('cartEmpty')} body={t('cartEmptyBody')} action={<Link to="/explore" className="inline-flex min-h-11 items-center text-primary underline">{t('browse')}</Link>} illustration={<DoodleEmptyCart className="text-primary mx-auto mb-3" />} />
   return (
     <div>
       <PageTitle title={t('cart')} description={vendor ? `Order from ${vendor.name}` : undefined} />

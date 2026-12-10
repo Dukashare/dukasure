@@ -46,9 +46,10 @@ export function RetryBanner({
   )
 }
 
-export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ title, body, action, illustration }: { title: string; body: string; action?: ReactNode; illustration?: ReactNode }) {
   return (
     <div className="rounded-card border border-line bg-surface px-5 py-8 text-center shadow-card">
+      {illustration ? <div className="mb-4 flex justify-center">{illustration}</div> : null}
       <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
       <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
       {action ? <div className="mt-5">{action}</div> : null}

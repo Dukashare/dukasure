@@ -98,3 +98,66 @@
 .scroll-row::-webkit-scrollbar {
   display: none;
 }
+
+/* Tactile buttons */
+.tactile-btn {
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 2px rgba(37,43,41,0.06);
+}
+.tactile-btn:hover { transform: translateY(-1px); }
+.tactile-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); }
+.tactile-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+
+/* Skeleton shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-soft);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+  .animate-float { animation: none; }
+}
+
+/* Floating utility bar */
+.floating-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.85);
+  border-top: 1px solid var(--color-line);
+  box-shadow: 0 -2px 8px rgba(37,43,41,0.06);
+}
+@supports not (backdrop-filter: blur(12px)) {
+  .floating-bar { background: var(--color-surface); }
+}
+
+/* Paper receipt surface */
+.paper-surface {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cart count pop */
+.cart-pop { animation: scaleIn 0.25s ease-out; }

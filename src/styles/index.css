@@ -120,12 +120,14 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%);
+  background: rgba(255, 255, 255, 0.52);
+  opacity: 0.35;
   animation: shimmer 1.4s ease-in-out infinite;
 }
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% { transform: translateX(-25%); opacity: 0.25; }
+  50% { opacity: 0.75; }
+  100% { transform: translateX(25%); opacity: 0.25; }
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; }

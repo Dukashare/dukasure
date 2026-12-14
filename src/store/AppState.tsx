@@ -79,6 +79,8 @@ type Store = Snapshot & {
   setCartQuantity: (productId: string, quantity: number) => void
   removeFromCart: (productId: string) => void
   placeOrder: (lines: CartLine[], address: Address, idempotencyKey: string) => Promise<{ orderId: string }>
+  initiatePayment: (orderId: string, phone: string, idempotencyKey: string) => Promise<{ paymentId: string; status: string; reused?: boolean }>
+  getPaymentStatus: (paymentId: string) => Promise<{ id: string; status: string; providerReference: string | null; failureReason: string | null }>
   cancelOrder: (id: string) => Promise<void>
   apply: (id: string, event: OrderEvent) => TransitionResult | null
   removeOrder: (id: string) => void
@@ -315,6 +317,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }))
       await refreshOrders()
       return result
+    },
+    initiatePayment: async (orderId, phone, idempotencyKey) => {
+      if (!user) throw new Error('Sign in before requesting M-Pesa payment.')
+      const digits = phone.replace(/\s/g, '')
+      const normalized = digits.startsWith('0') ? `254${digits.slice(1)}` : digits.startsWith('+254') ? digits.slice(1) : digits
+      return apiRequest<{ paymentId: string; status: string; reused?: boolean }>('/payments/stk-push', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({ orderId, phone: normalized }),
+      }, user)
+    },
+    getPaymentStatus: async (paymentId) => {
+      if (!user) throw new Error('Sign in before checking payment.')
+      const result = await apiRequest<{ payment: { id: string; status: string; providerReference: string | null; failureReason: string | null }}>(
+        `/payments/${encodeURIComponent(paymentId)}`,
+        {},
+        user,
+      )
+      return result.payment
     },
     cancelOrder: async (id) => {
       if (!user) throw new Error('Sign in before cancelling an order.')

@@ -182,3 +182,78 @@ export function DoodleScribble({ className = '', width = 120 }: { className?: st
 export function DoodleHand({ className = '', size = 40 }: { className?: string; size?: number }) {
   return <svg className={className} width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 20V8M24 20V4M32 20V8M40 24v-4M8 24h36v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/></svg>
 }
+
+export type DoodleKind = number
+
+export const DOODLE_ASSET_IDS = Array.from({ length: 100 }, (_, index) => `duka-doodle-${String(index + 1).padStart(3, '0')}`)
+export const DOODLE_ASSET_COUNT = DOODLE_ASSET_IDS.length
+
+/**
+ * Single reusable 100-variant doodle set. Variants use original brand colors
+ * and keep decorative SVG output compact and decorative.
+ */
+export function DoodleAsset({
+  kind = 1,
+  className = '',
+  size = 32,
+}: {
+  kind?: DoodleKind
+  className?: string
+  size?: number
+}) {
+  const variant = ((kind - 1) % 100 + 100) % 100
+  const cx = 24
+  const cy = 24
+  const radius = 6 + (variant % 12)
+  const angle = (variant * 137) % 360
+  const x = cx + Math.cos((angle * Math.PI) / 180) * radius
+  const y = cy + Math.sin((angle * Math.PI) / 180) * radius
+  const family = variant % 12
+  const common = {
+    className,
+    width: size,
+    height: size,
+    viewBox: '0 0 48 48',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.5,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  }
+
+  if (family === 0) {
+    return <svg {...common}><circle cx={x} cy={y} r={2 + (variant % 3)} /><path d={`M24 6l${2 + variant % 4} 12 12 ${2 + variant % 5}-14 4z`} /></svg>
+  }
+  if (family === 1) {
+    return <svg {...common}><path d="M6 24c8-12 28-12 36 0-8 12-28 12-36 0Z" /><path d={`M12 ${12 + variant % 8}l24 12`} /></svg>
+  }
+  if (family === 2) {
+    return <svg {...common}><path d="M8 34h32M12 34l4-20h16l4 20" /><circle cx="18" cy="38" r="3" /><circle cx="30" cy="38" r="3" /></svg>
+  }
+  if (family === 3) {
+    return <svg {...common}><rect x="8" y="10" width="32" height="28" rx="3" /><path d="M8 18h32M16 24h16M16 30h10" /></svg>
+  }
+  if (family === 4) {
+    return <svg {...common}><path d="M24 42V6M24 6l-10 12M24 6l10 12" /><path d={`M${10 + variant % 4} 32h28`} /></svg>
+  }
+  if (family === 5) {
+    return <svg {...common}><path d="M24 5l16 7v10c0 10-7 17-16 21C15 39 8 32 8 22V12z" /><path d="M16 24l5 5 11-12" /></svg>
+  }
+  if (family === 6) {
+    return <svg {...common}><path d="M9 38V16h30v22M15 16v-6h18v6" /><path d="M18 38V26h12v12" /></svg>
+  }
+  if (family === 7) {
+    return <svg {...common}><circle cx="24" cy="24" r="17" /><path d="M24 12v24M18 18h12M18 30h12" /></svg>
+  }
+  if (family === 8) {
+    return <svg {...common}><path d="M24 40C12 31 7 23 10 16c3-6 11-5 14 2 3-7 11-8 14-2 3 7-2 15-14 24Z" /></svg>
+  }
+  if (family === 9) {
+    return <svg {...common}><circle cx={x} cy={y} r="8" /><circle cx={48 - x} cy={48 - y} r="3" /><path d="M8 38c10-8 22-8 32 0" /></svg>
+  }
+  if (family === 10) {
+    return <svg {...common}><path d="M8 18h32l-4 22H12z" /><path d="M18 18c0-7 2-10 6-10s6 3 6 10" /><path d="M12 24h24" /></svg>
+  }
+  return <svg {...common}><path d="M6 24h36M34 16l8 8-8 8" /><path d={`M12 ${10 + variant % 8}l8-4`} /></svg>
+}

@@ -58,5 +58,5 @@ export function EmptyState({ title, body, action, illustration }: { title: strin
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse bg-trust', className)} />
+  return <div aria-hidden="true" className={cn('skeleton', className)} />
 }

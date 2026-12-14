@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { ProductCard, ProductImage } from '@/components/commerce/ProductCard'
 import { Button } from '@/components/ui/Button'
@@ -112,7 +112,7 @@ export function ExplorePage() {
   const { products, listings, vendors, vendorProfiles } = useApp()
   const t = useT()
   const text = useLocaleText()
-  const params = new URLSearchParams(window.location.search)
+  const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [category, setCategory] = useState(params.get('category') ?? '')
   const [verifiedOnly, setVerifiedOnly] = useState(true)
@@ -135,9 +135,27 @@ export function ExplorePage() {
     return Number(b.popular) - Number(a.popular)
   }), [filtered, products, sort])
 
+  function selectCategory(next: string) {
+    setCategory(next)
+    setParams((current) => {
+      const updated = new URLSearchParams(current)
+      if (next) updated.set('category', next)
+      else updated.delete('category')
+      return updated
+    })
+  }
+
   return (
     <div>
       <PageTitle title={t('explore')} description="Search verified local sellers and compare products before you buy." />
+      <div className="scroll-row mb-4 flex gap-1 overflow-x-auto rounded-control border border-line bg-soft p-1" role="tablist" aria-label={t('category')}>
+        <button type="button" role="tab" aria-selected={!category} onClick={() => selectCategory('')} className={`relative min-h-11 shrink-0 rounded-control px-4 text-sm transition-colors duration-200 ${!category ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{t('allCategories')}</button>
+        {categories.map((item) => (
+          <button key={item} type="button" role="tab" aria-selected={category === item} onClick={() => selectCategory(item)} className={`relative min-h-11 shrink-0 rounded-control px-4 text-sm transition-colors duration-200 ${category === item ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>
+            <CategoryName category={item} />
+          </button>
+        ))}
+      </div>
       <Panel className="mb-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <TextField id="explore-search" label={t('searchPrompt')} placeholder={t('searchPlaceholder')} value={query} onChange={(event) => setQuery(event.target.value)} />

@@ -19,6 +19,7 @@ import { RetryBanner } from '@/components/ui/Feedback'
 import { VendorOverviewPage, VendorOrdersPage, VendorProductsPage, VendorEarningsPage, VendorAccountPage } from '@/app/VendorPages'
 import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
 import { formatUserFacingError } from '@/lib/errors'
+import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -110,22 +111,7 @@ function AppFrame() {
         </main>
       </div>
 
-      <nav aria-label="Primary mobile navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface sm:hidden">
-        {navigation.map((item) => {
-          const Icon = item.icon
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => `flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[10px] ${isActive ? 'text-primary' : 'text-muted'}`}
-            >
-              <Icon size={19} aria-hidden="true" />
-              <span>{t(item.label as Parameters<typeof t>[0])}</span>
-            </NavLink>
-          )
-        })}
-      </nav>
+      <FloatingUtilityBar />
     </div>
   )
 }

@@ -44,6 +44,9 @@
 - Frontend production build: PASS
 - Frontend domain tests: 7/7 PASS
 - Backend TypeScript build: PASS
+- Backend AI tests: 9/9 PASS
+- Demo catalog migration rows: 60; 10 in each of fashion, electronics, home, beauty, kids, and grocery
+- Local database migration application: BLOCKED (missing backend environment configuration)
 - Mobile/desktop visual browser inspection: not run in this environment.
 - Live Daraja callback verification: requires deployed credentials and a real callback.
 
@@ -51,3 +54,4 @@
 - Live STK Push is not verifiable without Daraja credentials and a public callback endpoint.
 - VariantMOQSelector is reusable but no product API currently exposes variant/color dimensions or MOQ beyond quantity 1.
 - Wishlist persistence is not exposed by the current backend; the card control is currently session-local.
+- Local demo migration could not be applied in this session because `DATABASE_URL` and `FIREBASE_PROJECT_ID` are not configured.

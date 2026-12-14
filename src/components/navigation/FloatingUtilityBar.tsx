@@ -1,9 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Heart, Package, Search, ShoppingBag } from 'lucide-react'
+import { Heart, Package, Search, ShoppingBag, Store } from 'lucide-react'
 import { useApp } from '@/store/AppState'
+import { useAuth } from '@/store/AuthState'
 
 export function FloatingUtilityBar() {
   const { cart } = useApp()
+  const { role } = useAuth()
   const location = useLocation()
   const cartCount = cart.reduce((s, l) => s + l.quantity, 0)
   const hide = location.pathname.startsWith('/checkout') || location.pathname.startsWith('/sign-in')
@@ -11,25 +13,51 @@ export function FloatingUtilityBar() {
   return (
     <nav className="floating-bar sm:hidden" aria-label="Quick actions">
       <div className="mx-auto flex max-w-md items-center justify-around px-4 py-2">
-        <NavLink to="/cart" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
-          <span className="relative">
-            <ShoppingBag size={20} />
-            {cartCount ? <span className="cart-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">{cartCount}</span> : null}
-          </span>
-          Cart
-        </NavLink>
-        <NavLink to="/explore" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
-          <Search size={20} />
-          Explore
-        </NavLink>
-        <NavLink to="/profile" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
-          <Heart size={20} />
-          Saved
-        </NavLink>
-        <NavLink to="/orders" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
-          <Package size={20} />
-          Track
-        </NavLink>
+        {role === 'vendor' ? (
+          <NavLink to="/vendor" end className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+            <Store size={20} />
+            Dashboard
+          </NavLink>
+        ) : (
+          <NavLink to="/cart" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+            <span className="relative">
+              <ShoppingBag size={20} />
+              {cartCount ? <span className="cart-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">{cartCount}</span> : null}
+            </span>
+            Cart
+          </NavLink>
+        )}
+        {role === 'vendor' ? (
+          <>
+            <NavLink to="/vendor/products" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <ShoppingBag size={20} />
+              Products
+            </NavLink>
+            <NavLink to="/vendor/orders" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <Package size={20} />
+              Orders
+            </NavLink>
+            <NavLink to="/vendor/account" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <Heart size={20} />
+              Account
+            </NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="/explore" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <Search size={20} />
+              Explore
+            </NavLink>
+            <NavLink to="/profile" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <Heart size={20} />
+              Saved
+            </NavLink>
+            <NavLink to="/orders" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
+              <Package size={20} />
+              Track
+            </NavLink>
+          </>
+        )}
       </div>
     </nav>
   )

@@ -39,6 +39,8 @@
 - Payment status is derived from the backend STK response and `/payments/:id` status, never from elapsed time alone.
 - Repeated payment submission is blocked while an STK request or verification is pending.
 - Every payment request uses an idempotency key.
+- Vendor users can open the dashboard from the desktop/mobile header, profile, sign-in state, desktop navigation, and role-specific mobile utility bar.
+- Vendor dashboard routes include a responsive section navigation for Overview, Orders, Products, Earnings, and Account.
 
 ## Verification
 - Frontend production build: PASS

@@ -51,10 +51,12 @@ function AuthRequired({ children }: { children: ReactNode }) {
 
 function AppFrame() {
   const { cart, catalogError, catalogLoading, locale, refreshCatalog, setLocale } = useApp()
-  const { loading: authLoading, user } = useAuth()
+  const { loading: authLoading, user, role } = useAuth()
   const t = useT()
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const [cartOpen, setCartOpen] = useState(false)
+  const location = useLocation()
+  const isVendorArea = location.pathname.startsWith('/vendor')
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -71,6 +73,17 @@ function AppFrame() {
             <Search size={16} aria-hidden="true" />
             {t('searchPlaceholder')}
           </Link>
+          {!isVendorArea && role === 'vendor' ? (
+            <Link to="/vendor" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-white sm:inline-flex" aria-label="Open vendor dashboard">
+              <Store size={17} aria-hidden="true" />
+              Vendor dashboard
+            </Link>
+          ) : null}
+          {!isVendorArea && role === 'vendor' ? (
+            <Link to="/vendor" className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-primary text-primary sm:hidden" aria-label="Open vendor dashboard">
+              <Store size={19} aria-hidden="true" />
+            </Link>
+          ) : null}
           <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{cartCount}</span> : null}
@@ -96,8 +109,22 @@ function AppFrame() {
       <div className="mx-auto max-w-7xl sm:px-6">
         <nav aria-label={t('buyer')} className="hidden items-center gap-2 px-4 py-3 sm:flex">
           {navigation.map((item) => <NavItemLink key={item.to} item={item} />)}
+          {role === 'vendor' && !isVendorArea ? <Link to="/vendor" className="ml-1 inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-primary hover:bg-trust"><Store size={17} aria-hidden="true" />Vendor dashboard</Link> : null}
           <Link to="/cart" className="ml-auto inline-flex items-center gap-2 rounded-control px-3 py-2 text-sm font-medium text-primary hover:bg-trust">{t('cart')}<ArrowUpRight size={15} aria-hidden="true" /></Link>
         </nav>
+        {isVendorArea ? (
+          <nav aria-label="Vendor dashboard navigation" className="scroll-row mx-4 mb-2 flex gap-2 overflow-x-auto border-b border-line pb-3 sm:mx-6">
+            {[
+              ['/vendor', 'Overview'],
+              ['/vendor/orders', 'Orders'],
+              ['/vendor/products', 'Products'],
+              ['/vendor/earnings', 'Earnings'],
+              ['/vendor/account', 'Account'],
+            ].map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === '/vendor'} className={({ isActive }) => `min-h-11 shrink-0 rounded-control px-3 py-2 text-sm font-medium ${isActive ? 'bg-primary text-white' : 'border border-line bg-surface text-muted hover:text-primary'}`}>{label}</NavLink>
+            ))}
+          </nav>
+        ) : null}
         <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-8">
           {catalogError ? (
             <RetryBanner

@@ -621,6 +621,16 @@ export function ProfilePage() {
           {error ? <p role="alert" className="mt-2 text-sm text-alert-ink">{error}</p> : null}
         </Panel>
         <Panel><h2 className="font-display text-lg font-bold">{t('language')}</h2><div className="mt-3 grid grid-cols-2 gap-2"><Button variant={locale === 'en' ? 'primary' : 'secondary'} onClick={() => setLocale('en')}>{t('english')}</Button><Button variant={locale === 'sw' ? 'primary' : 'secondary'} onClick={() => setLocale('sw')}>{t('kiswahili')}</Button></div></Panel>
+        {role === 'vendor' ? (
+          <Panel>
+            <h2 className="font-display text-lg font-bold">Vendor tools</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">Manage listings, orders, earnings, and verification.</p>
+            <Link to="/vendor" className="tactile-btn mt-4 flex h-[52px] items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-white">
+              Open vendor dashboard
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Panel>
+        ) : null}
         <Panel><h2 className="font-display text-lg font-bold">{t('orderPaymentUnavailable')}</h2><p className="mt-2 text-sm leading-6 text-muted">{t('orderPaymentUnavailableBody')}</p></Panel>
         <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link><button type="button" onClick={signOut} className="mt-2 block min-h-11 text-sm text-alert-ink underline">{t('signOut')}</button>{error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}</Panel>
       </div>
@@ -756,6 +766,11 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
                 <Button variant="secondary" className="flex-1" disabled={busy || role === 'buyer'} onClick={() => setRole('buyer')}>Buyer</Button>
                 <Button variant="secondary" className="flex-1" disabled={busy || role === 'vendor'} onClick={() => setRole('vendor')}>Seller</Button>
               </div>
+              {role === 'vendor' ? (
+                <Button className="w-full" onClick={() => navigate('/vendor', { replace: true })}>
+                  Open vendor dashboard
+                </Button>
+              ) : null}
               <Button className="w-full" onClick={() => navigate(returnTo, { replace: true })}>{t('continue')}</Button>
               <Button variant="secondary" className="w-full" disabled={busy} onClick={signOut}>{t('signOut')}</Button>
             </div>

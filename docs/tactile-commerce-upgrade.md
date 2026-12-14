@@ -1,20 +1,53 @@
 # DUKASURE Tactile Commerce Upgrade
 
-## Components Added
-- Tactile button CSS (.tactile-btn) with top-edge highlight, press translate
-- Skeleton shimmer (.skeleton) with reduced-motion support
-- Paper surface (.paper-surface) with tabular nums
-- Floating utility bar CSS (.floating-bar) with safe-area insets and backdrop-filter fallback
-- Cart count pop animation (.cart-pop)
+## Completed
+- Added tactile pressed-button behavior and existing-brand-color surfaces.
+- Added a mobile floating utility bar with safe-area support, backdrop blur, solid fallback, cart count pop, and checkout/sign-in suppression.
+- Integrated the slide-over cart into the application header.
+- Added Add-to-Cart to quantity morphing on product cards with stock-safe controls and compact count pop.
+- Added animated category tab feedback and URL query-state updates in Explore.
+- Added real-backend M-Pesa checkout progression with duplicate-request idempotency, Daraja payment polling, and success/failure states.
+- Added checkout paper surfaces and tabular KES totals.
+- Added an order parcel tracker that only shows states represented by real order status data.
+- Replaced the skeleton highlight with a brand-neutral opacity shimmer and reduced-motion fallback.
+
+## Routes Covered
+- Public: `/`, `/explore`, `/products/:productId`, `/vendors/:vendorId`
+- Buyer: `/cart`, `/checkout`, `/orders`, `/orders/:orderId`, `/profile`, `/sign-in`
+- Vendor: `/vendor`, `/vendor/orders`, `/vendor/products`, `/vendor/earnings`, `/vendor/account`
+- Operations: `/admin`, `/admin/verification`, `/admin/listings`, `/admin/transactions`, `/admin/disputes`, `/admin/users`
+
+## Reusable Components
+- `ProductCard`
+- `FloatingUtilityBar`
+- `SlideOverCart`
+- `MPesaCheckoutSheet`
+- `VariantMOQSelector`
+- `OrderParcelTracker`
+- `Paper` and `Tactile` CSS surface helpers
+- `Skeleton`, `Banner`, `EmptyState`, and motion primitives
 
 ## Doodle Library
-- 26+ distinct doodle components in src/components/doodles/index.tsx
-- New additions: Lock, Star, Basket, PriceTag, Receipt, Card, Coin, Storefront, Pin, Truck, Confetti, Pointer, Scribble, Hand
+- 100 registered reusable asset IDs from `duka-doodle-001` through `duka-doodle-100`.
+- `DoodleAsset` provides compact, parameterized SVG variants across shopping, parcel, trust, payment, storefront, heart, search and tracking families.
+- Existing named doodles remain available for route-empty, success and illustration states.
+- Decorative doodles retain `aria-hidden`; long-form density is kept away from product information and compact payment controls.
 
-## Motion Components
-- src/components/motion/index.tsx: FloatingDoodle, RevealOnScroll, StaggerContainer, AnimatedCounter, SuccessAnimation, AnimatedUnderline, DrawnArrow
+## Interaction Changes
+- Cart quantities update the real application cart and are bounded by stock.
+- Cart count and quantity indicators use short 150-250ms transitions.
+- Payment status is derived from the backend STK response and `/payments/:id` status, never from elapsed time alone.
+- Repeated payment submission is blocked while an STK request or verification is pending.
+- Every payment request uses an idempotency key.
 
-## Tests
-- TypeScript typecheck: PASS
-- Domain tests: 7/7 PASS
-- Production build: PASS
+## Verification
+- Frontend production build: PASS
+- Frontend domain tests: 7/7 PASS
+- Backend TypeScript build: PASS
+- Mobile/desktop visual browser inspection: not run in this environment.
+- Live Daraja callback verification: requires deployed credentials and a real callback.
+
+## Outstanding Issues
+- Live STK Push is not verifiable without Daraja credentials and a public callback endpoint.
+- VariantMOQSelector is reusable but no product API currently exposes variant/color dimensions or MOQ beyond quantity 1.
+- Wishlist persistence is not exposed by the current backend; the card control is currently session-local.

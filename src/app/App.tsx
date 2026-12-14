@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { ArrowUpRight, LogIn, Package, Search, ShoppingBag, Store, UserRound } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
@@ -20,6 +20,7 @@ import { VendorOverviewPage, VendorOrdersPage, VendorProductsPage, VendorEarning
 import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
 import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
+import { SlideOverCart } from '@/components/cart/SlideOverCart'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -53,6 +54,7 @@ function AppFrame() {
   const { loading: authLoading, user } = useAuth()
   const t = useT()
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
+  const [cartOpen, setCartOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -69,10 +71,10 @@ function AppFrame() {
             <Search size={16} aria-hidden="true" />
             {t('searchPlaceholder')}
           </Link>
-          <Link to="/cart" aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
+          <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{cartCount}</span> : null}
-          </Link>
+          </button>
           {!authLoading && !user ? (
             <Link to="/sign-in" aria-label={t('signIn')} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:h-11 sm:border sm:border-line sm:px-3">
               <LogIn size={17} aria-hidden="true" />
@@ -112,6 +114,7 @@ function AppFrame() {
       </div>
 
       <FloatingUtilityBar />
+      <SlideOverCart open={cartOpen} onClose={() => setCartOpen(false)} />
     </div>
   )
 }

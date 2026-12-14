@@ -161,5 +161,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.paper-surface-perforated {
+  background: var(--color-surface);
+  border-left: 1px dashed var(--color-line);
+  border-right: 1px dashed var(--color-line);
+}
+
 /* Cart count pop */
 .cart-pop { animation: scaleIn 0.25s ease-out; }

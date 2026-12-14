@@ -15,6 +15,8 @@ import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
 import type { MessageKey } from '@/locales'
 import { PageTitle, Panel, StatePill, useDateFormatter } from '@/app/shared'
+import { MPesaCheckoutSheet } from '@/components/payments/MPesaCheckoutSheet'
+import { OrderParcelTracker } from '@/components/orders/OrderParcelTracker'
 
 const categories: CategoryId[] = ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']
 
@@ -327,6 +329,7 @@ export function CheckoutPage() {
   const [address, setAddress] = useState(savedAddress)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [paymentOrder, setPaymentOrder] = useState<{ id: string; amount: number } | null>(null)
   const lines = cart.filter((line) => products.some((product) => product.id === line.productId))
   const subtotal = lines.reduce((sum, line) => sum + (products.find((product) => product.id === line.productId)?.priceKes ?? 0) * line.quantity, 0)
 
@@ -344,7 +347,7 @@ export function CheckoutPage() {
       updateAddress(address)
       const { orderId } = await placeOrder(lines, address, idempotencyKey.current)
       idempotencyKey.current = null
-      navigate(`/orders/${orderId}`)
+      setPaymentOrder({ id: orderId, amount: subtotal + deliveryKes })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Order could not be created.')
     } finally {
@@ -385,6 +388,17 @@ export function CheckoutPage() {
           <p className="rounded-control bg-soft p-3 text-sm leading-6">{t('orderPaymentUnavailable')}</p>
         </div>
       </div>
+      {paymentOrder ? (
+        <MPesaCheckoutSheet
+          orderId={paymentOrder.id}
+          amountKes={paymentOrder.amount}
+          phone={address.phone}
+          onClose={() => {
+            setPaymentOrder(null)
+            navigate(`/orders/${paymentOrder.id}`)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
@@ -507,6 +521,9 @@ export function OrderDetailPage() {
         <div className="space-y-4">
           <Panel>
             <div className="flex items-start justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{t('orders')}</h2><p className="mt-1 text-sm text-muted">{order.lines.reduce((sum, line) => sum + line.quantity, 0)} item(s)</p></div><OrderStatus status={order.status} /></div>
+            {['pending_payment', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status) ? (
+              <div className="mt-5"><OrderParcelTracker status={order.status} /></div>
+            ) : null}
             {order.status === 'pending_payment' ? <div className="mt-4"><Banner tone="alert" title={t('orderPaymentUnavailable')}>{t('orderPaymentUnavailableBody')}</Banner></div> : null}
             {order.status === 'cancelled' ? <div className="mt-4"><Banner>{t('orderCancelled')}</Banner></div> : null}
           </Panel>

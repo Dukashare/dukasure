@@ -33,13 +33,17 @@ export async function getAccessToken(): Promise<string> {
   const auth = Buffer.from(`${key}:${secret}`).toString('base64')
   const response = await fetch(`${DARAJA_BASE}/oauth/v1/generate?grant_type=client_credentials`, {
     headers: { Authorization: `Basic ${auth}` },
+    signal: AbortSignal.timeout(10_000),
   })
 
   if (!response.ok) {
-    throw new Error(`Daraja auth failed: ${response.status} ${response.statusText}`)
+    throw new Error(`Daraja auth failed with HTTP ${response.status}`)
   }
 
-  const data = (await response.json()) as { access_token: string; expires_in: string }
+  const data = await response.json() as { access_token?: unknown; expires_in?: unknown }
+  if (typeof data.access_token !== 'string' || typeof data.expires_in !== 'string') {
+    throw new Error('Daraja returned an invalid authentication response')
+  }
   cachedToken = {
     token: data.access_token,
     expiresAt: Date.now() + (Number(data.expires_in) - 60) * 1000,
@@ -95,11 +99,22 @@ export async function initiateStkPush(params: {
       AccountReference: params.accountReference,
       TransactionDesc: params.transactionDesc,
     }),
+    signal: AbortSignal.timeout(15_000),
   })
 
   if (!response.ok) {
-    throw new Error(`STK Push failed: ${response.status} ${response.statusText}`)
+    throw new Error(`STK Push failed with HTTP ${response.status}`)
   }
 
-  return (await response.json()) as StkPushResult
+  const result = await response.json() as Partial<StkPushResult>
+  if (
+    typeof result.ResponseCode !== 'string'
+    || typeof result.ResponseDescription !== 'string'
+    || typeof result.CustomerMessage !== 'string'
+    || typeof result.CheckoutRequestID !== 'string'
+    || typeof result.MerchantRequestID !== 'string'
+  ) {
+    throw new Error('Daraja returned an invalid STK Push response')
+  }
+  return result as StkPushResult
 }

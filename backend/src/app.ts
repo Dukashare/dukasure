@@ -1,5 +1,6 @@
 import cors from 'cors'
 import express from 'express'
+import { randomUUID } from 'node:crypto'
 import rateLimit from 'express-rate-limit'
 import helmet from 'helmet'
 import { adminRouter } from './routes/admin.js'
@@ -19,6 +20,10 @@ export const app = express()
 
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
+app.use((_req, res, next) => {
+  res.setHeader('x-request-id', randomUUID())
+  next()
+})
 app.use(helmet())
 app.use(cors({ origin: config.WEB_ORIGIN }))
 app.use(express.json({ limit: '32kb' }))
@@ -50,6 +55,10 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
     res.status(400).json({ error: 'Malformed JSON request body' })
     return
   }
-  console.error('API request failed', error)
+  const requestId = res.getHeader('x-request-id')
+  const errorName = error instanceof Error ? error.name : 'UnknownError'
+  const errorCode = typeof error === 'object' && error !== null && 'code' in error
+    && typeof error.code === 'string' ? error.code : undefined
+  console.error(JSON.stringify({ event: 'api_request_failed', requestId, errorName, errorCode }))
   res.status(500).json({ error: 'Internal server error' })
 })

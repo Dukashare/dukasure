@@ -230,7 +230,6 @@ Submit a marketplace or buyer-support message. The endpoint supports authenticat
 **Headers**
 - `Authorization: Bearer <Firebase ID token>` for private tools and authenticated conversation history.
 - `x-ai-guest-id: <opaque-session-id>` for an unauthenticated conversation.
-- `Accept: text/event-stream` for streamed SSE delivery.
 
 **Body**
 ```json
@@ -244,7 +243,7 @@ Submit a marketplace or buyer-support message. The endpoint supports authenticat
 }
 ```
 
-The JSON response contains `conversationId`, `message`, real `products`, real `orders`, source references, and executed tool names. SSE emits `delta` events followed by `done`.
+The response is a single JSON object containing `conversationId`, `message`, real `products`, real `orders`, source references, and executed tool names. Responses are not currently streamed.
 
 ### `GET /api/v1/ai/conversations`
 

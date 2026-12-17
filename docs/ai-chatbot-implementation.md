@@ -12,7 +12,7 @@ Supported defaults:
 - Temperature: 0.2
 - Per-minute AI limit: 20
 
-All model identifiers and limits are environment configurable.
+All model identifiers and limits are environment configurable. Cohere's current model documentation lists `command-a-03-2025` for Chat V2 and `embed-v5.0-fast` for Embed; only the chat model is called by this implementation. The Cohere client is reused within the backend process and configured with a 30-second SDK timeout. Provider calls are not retried by application code. The chat endpoint currently returns JSON; it does not advertise streaming. Model identifiers were checked against the [Command A](https://docs.cohere.com/docs/command-a) and [Embed models](https://docs.cohere.com/docs/cohere-embed) documentation on 2026-12-17.
 
 ## Database
 

@@ -9,7 +9,7 @@ Current tests cover:
 - Sensitive request detection
 - Prompt redaction
 
-Add test coverage for Cohere provider failures, malformed tool calls, private order ownership, conversation isolation, support escalation, streaming interruption, and payment-state explanations before production rollout.
+Add test coverage for Cohere provider failures, malformed tool calls, private order ownership, conversation isolation, support escalation, and payment-state explanations before production rollout. Native streaming is not currently implemented.
 
 ## Integration testing
 

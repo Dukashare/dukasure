@@ -71,13 +71,8 @@ export async function createAiChat(request: AiChatRequest): Promise<AiChatRespon
     role: item.role,
     content: item.content,
   }))
-  const contextLine = [
-    request.context?.page ? `Current page: ${request.context.page}` : null,
-    request.context?.productId ? `Current product identifier: ${request.context.productId}` : null,
-  ].filter(Boolean).join('\n')
-
   const messages: Cohere.ChatMessages = [
-    { role: 'system', content: AI_SYSTEM_PROMPT + (contextLine ? `\n${contextLine}` : '') },
+    { role: 'system', content: AI_SYSTEM_PROMPT },
     ...history,
     { role: 'user', content: sanitizeAiText(safetyText) },
   ]

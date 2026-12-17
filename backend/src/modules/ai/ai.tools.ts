@@ -94,7 +94,7 @@ export async function executeAiTool(name: string, rawArguments: string, user: Ap
         [args.productId],
       )
       if (!result.rowCount) return { product: null, message: 'No approved verified product was found for that identifier.' }
-      return { product: result.rows[0], variants: [], minimumOrderQuantity: 1 }
+      return { product: result.rows[0] }
     }
     case 'compare_products': {
       const args = parseToolArgs(name, rawArguments, productIdsSchema)

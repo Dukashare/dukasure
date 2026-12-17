@@ -18,6 +18,8 @@ The frontend never receives or uses the Cohere API key. Cohere is invoked only b
 2. The backend validates the request and resolves conversation ownership.
 3. Cohere receives the system prompt, bounded conversation history, and allowlisted tools.
 4. If Cohere proposes a tool call, the backend validates arguments and executes it against PostgreSQL.
-5. The final answer is stored in `ai_messages` and streamed to the browser over Server-Sent Events.
+5. The final answer is stored in `ai_messages` and returned as JSON. The API does not currently stream model output.
+
+The integration uses Cohere's v2 Chat API. Tool definitions and multi-step tool results follow Cohere's v2 message/tool-call format. See [Cohere Chat API](https://docs.cohere.com/reference/chat), [tool use guide](https://docs.cohere.com/page/basic-tool-use), and [streaming guide](https://docs.cohere.com/v2/docs/streaming). Native streaming is deferred until the backend can persist partial responses and safely handle streamed tool-call transitions.
 
 Private order tools require an authenticated buyer. Product and knowledge tools are public.

@@ -264,6 +264,10 @@ aiRouter.post('/support/escalate', optionalRequireUser, async (req, res, next) =
     return
   }
   try {
+    if (parsed.data.orderId && !req.user) {
+      res.status(401).json({ error: 'Sign in before linking an order to a support request' })
+      return
+    }
     if (parsed.data.orderId && req.user) {
       const owned = await pool.query(
         `SELECT 1 FROM orders WHERE id = $1 AND buyer_id = $2`,

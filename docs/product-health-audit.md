@@ -39,7 +39,7 @@ The strongest evidence is in server-side order creation, inventory checks, token
 | Authentication | **Implemented, partially verified** | Firebase email/password and Google flows, password reset, and Firebase Admin token revocation checks exist. No phone OTP flow. Frontend now waits for role resolution and fails closed on role API errors; operations is included in role types. |
 | Buyer experience | **Partially implemented** | Home, explore/search/category/price/sort, product/vendor details, profile, cart, checkout, and order routes exist. Cart and saved items are browser-memory state; wishlist is per-card component state and is lost on navigation/remount. |
 | Product catalogue | **Backend-backed, incomplete** | API returns approved listings from verified sellers; database stores category, name, description, price, stock, and one image URL. No variants, MOQ, image upload/storage, or alternate-image metadata. Demo migration uses repeated generic local images. |
-| Vendor experience | **Partially implemented** | Vendor profile, KYC-note, listing create/update, orders, and earnings endpoints exist. The KYC/account UI reads the empty static `catalogVendors` data and records changes locally; file selection does not upload documents. Vendor product UI creates listings but does not expose editing despite a backend PATCH route. |
+| Vendor experience | **Partially implemented** | Vendor profile, KYC-note, listing create/update, orders, and earnings endpoints exist. The account UI now upserts the authenticated vendor profile and submits a KYC note through the API. Evidence uploads are not implemented; product UI creates listings but does not expose editing despite a backend PATCH route. |
 | Payments | **Implemented, hardened, not integration-verified** | Daraja STK Push now persists initiated requests, deduplicates active requests, scopes reads, and validates authenticated callback data. No live credentials, route/database tests, callback inbox, or reconciliation process are available. |
 | Escrow | **Backend bookkeeping only; money movement disabled** | Holds and ledger tables remain. Release/refund mutation endpoints now fail explicitly because provider-backed payouts/refunds do not exist. Ledger entries are not consistently balanced double-entry records. |
 | Delivery | **Unavailable safely** | OTP generation and confirmation endpoints now fail explicitly until a buyer-only SMS/OTP delivery provider exists. There is no buyer confirmation UI or tested delivery journey. |
@@ -68,7 +68,7 @@ The strongest evidence is in server-side order creation, inventory checks, token
 
 1. Operations screens call local AppState methods that throw “unavailable” or display sample data, while real `/api/v1/admin/*` routes are not wired into the screens.
 2. Buyer dispute creation/read and delivery confirmation are not wired to the existing backend routes.
-3. Vendor KYC submission, account editing, and evidence upload are not wired to `/vendors/profile` and `/vendors/kyc`.
+3. Vendor profile and KYC-note submission now use `/vendors/profile` and `/vendors/kyc`; document evidence upload and product editing remain incomplete.
 4. The frontend auth state declares only buyer/vendor while route protection requires operations; auth loading ends before role fetching finishes.
 5. Backend payment/escrow state changes are not backed by a real refund or vendor payout integration.
 6. Notification APIs are not represented in the route/UI shell and transaction event production is incomplete.
@@ -114,6 +114,7 @@ The strongest evidence is in server-side order creation, inventory checks, token
 - Dispute opening now requires confirmed payment and an active held escrow, then freezes escrow and changes the order to disputed in the same transaction.
 - Dispute resolution, escrow auto-release, and delivery confirmation are explicitly unavailable (`503`) until their money movement or buyer-only OTP delivery dependencies exist. This is intentionally safer than returning success-shaped local ledger state.
 - Frontend auth now recognizes operations, waits for role retrieval, fails closed when role retrieval fails, and offers a retry. Operations users have an admin navigation entry.
+- Vendor onboarding now checks `/vendors/me` before requesting dashboard data, returns a clear profile-setup path when none exists, and saves the real profile/KYC note through the backend instead of changing local sample state. Document uploads remain unavailable.
 - Admin verification/listing/dispute decisions remain local preview operations and are now disabled. Stale admin links were corrected.
 - These changes have compile and unit-test evidence only; database migrations, route integration, live callback, and browser behavior remain unverified.
 

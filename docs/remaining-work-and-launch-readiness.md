@@ -21,7 +21,8 @@
 
 - [ ] Connect buyer dispute creation/listing to the backend and preserve evidence on failure.
 - [ ] Implement buyer-only delivery OTP distribution before enabling delivery endpoints.
-- [ ] Connect vendor KYC/profile, upload, listing edit, orders, and earnings flows to permission-checked APIs.
+- [x] Connect vendor profile/KYC-note onboarding and load vendor dashboard data through permission-checked APIs.
+- [ ] Add protected KYC evidence upload and connect vendor product editing.
 - [ ] Replace admin preview records with server-backed verification/moderation/dispute/transaction queues and audit records.
 - [ ] Persist cart and wishlist; refresh inventory/prices before payment.
 - [ ] Add retry/reconciliation guidance for session expiration, network loss, inventory changes, and delayed payment status.

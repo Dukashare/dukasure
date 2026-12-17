@@ -4,10 +4,10 @@ import { ArrowRight, CircleDollarSign, PackageCheck, Plus, Store, Wallet } from 
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
 import { Banner, EmptyState } from '@/components/ui/Feedback'
-import { getVendor, vendors as catalogVendors, type CategoryId } from '@/data/catalog'
+import { type CategoryId } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
 import { apiRequest } from '@/lib/api'
-import { useApp, useT } from '@/store/AppState'
+import { useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
 import { PageTitle, Panel, StatePill, StatCard } from '@/app/shared'
 import { DoodlePackage, DoodleDelivery } from '@/components/doodles'
@@ -21,14 +21,28 @@ function useVendorApi() {
   const [earnings, setEarnings] = useState<{ heldKes: number; releasedKes: number; refundedKes: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [profileMissing, setProfileMissing] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!user) { setLoading(false); return }
     let cancelled = false
     async function load() {
+      setLoading(true)
+      setError('')
+      setProfileMissing(false)
       try {
-        const [profileRes, productsRes, ordersRes, earningsRes] = await Promise.all([
-          apiRequest<{ vendor: any }>('/vendors/me', {}, user),
+        const profileRes = await apiRequest<{ vendor: any | null }>('/vendors/me', {}, user)
+        if (cancelled) return
+        if (!profileRes.vendor) {
+          setProfile(null)
+          setProfileMissing(true)
+          setProducts([])
+          setOrders([])
+          setEarnings(null)
+          return
+        }
+        const [productsRes, ordersRes, earningsRes] = await Promise.all([
           apiRequest<{ products: any[] }>('/vendors/products', {}, user),
           apiRequest<{ orders: any[] }>('/vendors/orders', {}, user),
           apiRequest<{ heldKes: number; releasedKes: number; refundedKes: number }>('/vendors/earnings', {}, user),
@@ -47,19 +61,30 @@ function useVendorApi() {
     }
     void load()
     return () => { cancelled = true }
-  }, [user])
+  }, [reloadKey, user])
 
-  return { profile, products, orders, earnings, loading, error }
+  return { profile, products, orders, earnings, loading, error, profileMissing, refresh: () => setReloadKey((key) => key + 1) }
+}
+
+function VendorProfileRequired() {
+  return (
+    <Panel>
+      <h2 className="font-display text-lg font-bold">Set up your vendor profile</h2>
+      <p className="mt-2 text-sm text-muted">Create your business profile before managing listings, orders, or earnings.</p>
+      <Link to="/vendor/account" className="mt-4 inline-flex min-h-11 items-center rounded-control bg-primary px-4 font-semibold text-white">Create vendor profile</Link>
+    </Panel>
+  )
 }
 
 
 export function VendorOverviewPage() {
-  const { profile, products, orders, earnings, loading, error } = useVendorApi()
+  const { profile, products, orders, earnings, loading, error, profileMissing } = useVendorApi()
   const t = useT()
 
   if (loading) return <p className="p-6 text-center text-sm text-muted">Loading vendor data...</p>
   if (error) return <p className="p-6 text-center text-sm text-alert-ink">{error}</p>
-  if (!profile) return <EmptyState title="Vendor profile not found" body="Create a vendor profile to get started." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
+  if (profileMissing) return <VendorProfileRequired />
+  if (!profile) return <EmptyState title="Vendor profile unavailable" body="Try reloading your vendor account." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
 
   const held = earnings?.heldKes ?? 0
   const released = earnings?.releasedKes ?? 0
@@ -93,7 +118,7 @@ export function VendorOverviewPage() {
 
 export function VendorOrdersPage() {
   const { user } = useAuth()
-  const { orders: vendorOrders, loading, error: loadError } = useVendorApi()
+  const { orders: vendorOrders, loading, error: loadError, profileMissing } = useVendorApi()
   const t = useT()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -116,6 +141,7 @@ export function VendorOrdersPage() {
 
   if (loading) return <p className="p-6 text-center text-sm text-muted">Loading orders...</p>
   if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
+  if (profileMissing) return <VendorProfileRequired />
 
   return (
     <div>
@@ -150,7 +176,7 @@ const sampleImages = [
 
 export function VendorProductsPage() {
   const { user } = useAuth()
-  const { products: vendorProducts, loading, error: loadError } = useVendorApi()
+  const { products: vendorProducts, loading, error: loadError, profileMissing } = useVendorApi()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -165,6 +191,9 @@ export function VendorProductsPage() {
   const [submitting, setSubmitting] = useState(false)
   const t = useT()
 
+  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading products...</p>
+  if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
+  if (profileMissing) return <VendorProfileRequired />
 
   async function createListing(event: FormEvent) {
     event.preventDefault()
@@ -243,11 +272,12 @@ export function VendorProductsPage() {
 }
 
 export function VendorEarningsPage() {
-  const { earnings, loading, error: loadError } = useVendorApi()
+  const { earnings, loading, error: loadError, profileMissing } = useVendorApi()
   const t = useT()
 
   if (loading) return <p className="p-6 text-center text-sm text-muted">Loading earnings...</p>
   if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
+  if (profileMissing) return <VendorProfileRequired />
 
   const held = earnings?.heldKes ?? 0
   const released = earnings?.releasedKes ?? 0
@@ -267,46 +297,91 @@ export function VendorEarningsPage() {
 }
 
 export function VendorAccountPage() {
-  const { activeVendorId, setActiveVendorId, vendors, setVendorReview } = useApp()
-  const vendor = getVendor(activeVendorId)
-  const t = useT()
-  const [businessDescription, setBusinessDescription] = useState(vendor?.bio.en ?? '')
-  const [location, setLocation] = useState(vendor?.city ?? 'Nairobi')
-  const [phone, setPhone] = useState('0712345678')
+  const { user } = useAuth()
+  const { profile, loading, error: loadError, profileMissing, refresh } = useVendorApi()
+  const [displayName, setDisplayName] = useState('')
+  const [businessDescription, setBusinessDescription] = useState('')
+  const [location, setLocation] = useState('')
+  const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  useEffect(() => {
-    setBusinessDescription(vendor?.bio.en ?? '')
-    setLocation(vendor?.city ?? 'Nairobi')
-  }, [vendor?.id])
-  if (!vendor) return <EmptyState title="Vendor account unavailable" body="Choose a valid preview account." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
-  const verificationStatus = vendors[vendor.id]?.status ?? vendor.status
+  const [saving, setSaving] = useState(false)
+  const t = useT()
 
-  function submit(event: FormEvent) {
+  useEffect(() => {
+    if (!profile) return
+    setDisplayName(profile.displayName)
+    setBusinessDescription(profile.bio?.en ?? '')
+    setLocation(profile.city)
+  }, [profile])
+
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!businessDescription.trim() || !location.trim() || phone.replace(/\D/g, '').length < 10) return setError('Complete the business description, location, and a valid phone number.')
-    setVendorReview(activeVendorId, 'pending', `Submitted for review. Contact: ${phone}. Location: ${location}. ${businessDescription.trim()}`)
-    setMessage('Verification details saved to this browser and marked pending. An operations reviewer can approve or request changes.')
+    const needsKyc = profileMissing || profile?.status !== 'verified'
+    if (!displayName.trim() || !businessDescription.trim() || !location.trim() || (needsKyc && phone.replace(/\D/g, '').length < 10)) {
+      setError(needsKyc
+        ? 'Complete the business name, description, location, and a valid phone number.'
+        : 'Complete the business name, description, and location.')
+      return
+    }
+    if (!user) {
+      setError('Sign in again to save vendor details.')
+      return
+    }
+
+    setSaving(true)
     setError('')
+    setMessage('')
+    try {
+      await apiRequest('/vendors/profile', {
+        method: 'POST',
+        body: JSON.stringify({
+          displayName: displayName.trim(),
+          city: location.trim(),
+          bio: { en: businessDescription.trim(), sw: businessDescription.trim() },
+        }),
+      }, user)
+      refresh()
+
+      if (needsKyc) {
+        await apiRequest('/vendors/kyc', {
+          method: 'POST',
+          body: JSON.stringify({
+            note: `Contact phone: ${phone.trim()}. Business description: ${businessDescription.trim()}`,
+          }),
+        }, user)
+      }
+
+      setMessage(profile?.status === 'verified'
+        ? 'Business profile saved.'
+        : 'Business profile saved and submitted for verification.')
+      refresh()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save your vendor profile. Your entered details are still available to retry.')
+    } finally {
+      setSaving(false)
+    }
   }
+
+  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading vendor profile...</p>
+  if (loadError) return <p role="alert" className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
+  const verificationStatus = profile?.status ?? 'not_started'
+  const needsKyc = profileMissing || verificationStatus !== 'verified'
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle title={t('account')} description={`${vendor.name} · ${vendor.city}`} />
-      <label className="mb-4 block max-w-sm"><span className="mb-2 block text-sm font-medium">Preview account</span><select value={activeVendorId} onChange={(event) => setActiveVendorId(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4">{catalogVendors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <PageTitle title={t('account')} description={profileMissing ? 'Create your business profile to begin vendor onboarding.' : `${profile?.displayName} · ${profile?.city}`} />
       <Panel>
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{t('verification')}</h2><p className="mt-1 text-sm text-muted">Vendor status is controlled by operations review.</p></div><StatePill tone={verificationStatus === 'verified' ? 'success' : 'warning'}>{verificationStatus === 'verified' ? t('approved') : t('pendingReview')}</StatePill></div>
-        {vendors[vendor.id]?.note ? <Banner tone={verificationStatus === 'verified' ? 'trust' : 'alert'}>{vendors[vendor.id].note}</Banner> : null}
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{t('verification')}</h2><p className="mt-1 text-sm text-muted">Vendor status is controlled by operations review.</p></div><StatePill tone={verificationStatus === 'verified' ? 'success' : 'warning'}>{verificationStatus === 'verified' ? t('approved') : verificationStatus === 'pending' ? t('pendingReview') : 'Not started'}</StatePill></div>
         <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <TextField id="business-name" label="Business name" value={vendor.name} readOnly />
-          <TextField id="vendor-contact" label="Contact phone" value={phone} onChange={(event) => setPhone(event.target.value)} required />
-          <TextField id="business-location" label="Operating location" value={location} onChange={(event) => setLocation(event.target.value)} required />
-          <div className="rounded-control border border-line bg-canvas p-3 text-sm"><p className="font-medium">{t('identityEvidence')}</p><p className="mt-1 text-xs leading-5 text-muted">{t('documentsNotStored')}</p></div>
-          <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-medium">Business description</span><textarea rows={4} value={businessDescription} onChange={(event) => setBusinessDescription(event.target.value)} className="w-full rounded-control border border-line bg-surface p-3" required /></label>
-          <div className="sm:col-span-2"><p className="text-sm font-medium">Business/stall photo</p><input type="file" accept="image/*" className="mt-2 block min-h-11 max-w-full text-sm file:mr-3 file:h-11 file:rounded-control file:border-0 file:bg-soft file:px-3" /><p className="mt-1 text-xs text-muted">Local preview only; file is not uploaded.</p></div>
+          <TextField id="business-name" label="Business name" maxLength={120} value={displayName} onChange={(event) => setDisplayName(event.target.value)} required />
+          <TextField id="vendor-contact" label={needsKyc ? 'Contact phone' : 'Contact phone (optional)'} type="tel" maxLength={24} value={phone} onChange={(event) => setPhone(event.target.value)} required={needsKyc} />
+          <TextField id="business-location" label="Operating location" maxLength={120} value={location} onChange={(event) => setLocation(event.target.value)} required />
+          <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-medium">Business description</span><textarea rows={4} maxLength={500} value={businessDescription} onChange={(event) => setBusinessDescription(event.target.value)} className="w-full rounded-control border border-line bg-surface p-3" required /></label>
           {error ? <p role="alert" className="text-sm text-alert-ink sm:col-span-2">{error}</p> : null}
-          {message ? <Banner>{message}</Banner> : null}
-          <Button type="submit" variant={verificationStatus === 'verified' ? 'secondary' : 'primary'} className="sm:col-span-2">{verificationStatus === 'verified' ? 'Request re-review' : t('continue')}</Button>
+          {message ? <div className="sm:col-span-2"><Banner>{message}</Banner></div> : null}
+          <p className="text-xs leading-5 text-muted sm:col-span-2">Identity documents and business photos are not uploaded or stored by this workflow.</p>
+          <Button type="submit" variant={verificationStatus === 'verified' ? 'secondary' : 'primary'} className="sm:col-span-2" disabled={saving}>{saving ? 'Saving...' : verificationStatus === 'verified' ? 'Save profile' : t('continue')}</Button>
         </form>
       </Panel>
       <Panel className="mt-4">

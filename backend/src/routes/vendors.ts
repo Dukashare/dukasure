@@ -44,7 +44,7 @@ vendorsRouter.get('/me', requireUser, requireRole('vendor'), async (req, res, ne
       [req.user!.id],
     )
     if (!result.rowCount) {
-      res.status(404).json({ error: 'Vendor profile not found' })
+      res.json({ vendor: null })
       return
     }
     res.json({ vendor: result.rows[0] })

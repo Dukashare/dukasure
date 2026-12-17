@@ -11,6 +11,7 @@ This report records source-verified UX changes and limitations. Frontend build a
 - **Safer operations UI:** admin verification, moderation, and dispute decision buttons are disabled while their pages use local preview data. The pages explain why those actions are unavailable.
 - **Access and focus:** role-based routes wait for the account role API. If it fails, access fails closed and the user can retry instead of being silently assigned the buyer role.
 - **Operations navigation:** users with an operations role receive an admin dashboard entry point; invalid admin links now use the registered `/admin/...` routes.
+- **Vendor onboarding:** the dashboard now checks for an API-backed profile before loading orders/products/earnings. A missing profile opens a setup path; submission saves the real profile and KYC note instead of modifying browser-only preview state.
 - **Existing visual feedback retained:** tactile button feedback, frosted floating utility surface, skeleton shimmer, focus-visible styling, and reduced-motion CSS remain in place.
 
 ## Remaining UX weaknesses
@@ -20,7 +21,7 @@ This report records source-verified UX changes and limitations. Frontend build a
 | Cart and saved items | State is not reliably persistent across reloads/remounts | P1 |
 | Checkout | No verified delivery estimate, inventory refresh, or full payment-reconciliation path | P1 |
 | Order lifecycle | Buyer delivery confirmation and dispute creation are not connected in the UI | P1 |
-| Vendor onboarding | KYC evidence upload/review is local or incomplete; no verified recovery states | P1 |
+| Vendor onboarding | Basic profile/KYC-note submission is connected; evidence upload and product editing remain unavailable | P1 |
 | Admin operations | Screens remain sample-data previews; trusted backend queues are not connected | P1 |
 | Dialogs and drawers | Focus trap/restore, Escape handling, and body-scroll locking are inconsistent | P1 |
 | Product discovery | No variants/MOQ or authentic alternate-image preview support | P2 |

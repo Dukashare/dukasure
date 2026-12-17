@@ -12,6 +12,7 @@ Audit performed from the checked-out source on 2026-12-17. No production databas
 | P0 · PARTIAL | Ledger is not double-entry balanced. `003_transaction_infrastructure.sql`, `backend/src/routes/payments.ts` | Successful callback writes one credit to `escrow_hold`; no balancing buyer-funds debit or posting invariant exists. | Introduce balanced immutable journal batches and database-enforced idempotency before any payouts/refunds. |
 | P1 · FIXED | Every application instance previously attempted schema migrations on startup. `backend/src/server.ts`, `render.yaml` | `runMigrations()` ran at API boot while Render also runs `preDeployCommand`. | Removed startup migration execution. Deploy now has one predeploy migration step; local developers run migrations separately. Advisory transaction locking remains an additional guard. |
 | P1 · FIXED | External Daraja requests lacked network timeouts and response-shape checks. `backend/src/lib/daraja.ts` | `fetch()` calls had no `AbortSignal`; response JSON was trusted. | Added 10-second OAuth and 15-second STK timeouts and required response fields. An STK timeout remains an unknown financial state and must not trigger a blind retry. |
+| P1 · FIXED | Successful callback created a held `escrow_holds` row but left `orders.escrow_status` at `none`, so buyer/AI order views could disagree. `backend/src/routes/payments.ts` | Trace success callback: it changed `payment_status` but did not update the order escrow field. | Successful callback now updates `payment_status` and `escrow_status='held'` in the same transaction as payment, escrow, ledger and audit writes. PostgreSQL integration verification remains outstanding. |
 | P1 · FIXED | Generic API errors logged the entire error object. `backend/src/app.ts` | Error middleware passed raw errors to `console.error`. | Log only request ID, error name and code; return generic client error. |
 | P1 · PARTIAL | Sensitive operations have process-local rate limits. `backend/src/app.ts`, `backend/src/modules/ai/ai.routes.ts` | Express limiter defaults to local memory; multi-instance Render deployments do not share counts. No distinct login limiter exists because authentication is Firebase-hosted. | Use shared rate-limit storage for scaled deployment; apply provider-side Firebase abuse controls and per-route policy. |
 | P1 · PARTIAL | Orders and several operations queues are unbounded. `backend/src/routes/orders.ts`, `backend/src/routes/vendors.ts`, `backend/src/routes/admin.ts` | Collection queries have no pagination parameters; buyer order query has no limit. | Add stable cursor pagination and client continuation before expected launch volume. |
@@ -24,10 +25,29 @@ Audit performed from the checked-out source on 2026-12-17. No production databas
 
 ## Feature classification
 
-- Product browsing, order creation/cancellation, buyer order history, Firebase authentication, vendor profile/listing APIs, admin verification/moderation, M-PESA STK initiation/callback processing, and AI chat: **implemented but not verified against live providers/database**.
-- Payment callback idempotency and order/payment ownership checks: **implemented but missing integration verification**.
-- Delivery OTP, auto-release, dispute resolution, refund execution, vendor payouts, reviews, external email/SMS/push delivery, maps and file uploads: **missing or explicitly unavailable**.
-- Vendor and operations UI shells exist, but several corresponding financial workflows are unavailable; classify each action by its API, not by visual presence.
+| Journey / feature | Classification | Evidence |
+|---|---|---|
+| Registration, login, password recovery | Backend only / provider-dependent | Firebase client auth exists; no backend OTP routes. Firebase tenant setup and recovery controls were not verified. |
+| Product browse/search/filter | Implemented but not verified | Public catalogue API and buyer pages exist; no production query/traffic verification. |
+| Product details, variants, MOQ | Partially implemented | Detail/stock/price exist; variant and MOQ persistence/enforcement is missing. |
+| Cart and checkout/order creation | Implemented but not verified | Cart is browser state; order API validates stock/price and creates unpaid order. No DB E2E test. |
+| M-PESA payment | Partially implemented | STK and callback APIs exist; no authoritative timeout reconciliation or production sandbox evidence. |
+| Order history/tracking | Partially implemented | Buyer orders API exists; delivery state mutations are unavailable; list has no pagination. |
+| Delivery confirmation/72-hour release | Missing / unavailable | Routes return 503; schema fields alone do not implement secure OTP. |
+| Dispute intake | Backend only / partially implemented | Authenticated buyer can freeze held escrow; no production DB or race test. |
+| Dispute resolution/refunds | Missing / unavailable | Resolution returns 503; no refund provider integration. |
+| Buyer support | Partially implemented | AI ticket table/API exists; no operator support queue or service-level process. |
+| Vendor onboarding/KYC | Partially implemented | Vendor profile and note submission exist; no identity document storage or verification evidence flow. |
+| Vendor product management | Backend only / partially implemented | CRUD endpoints exist and enforce owner/verified status; frontend and live API journey not verified. |
+| Vendor orders/earnings | Backend only / partially implemented | Read APIs exist; earnings are escrow status aggregates, not withdrawable payout balances. |
+| Admin vendor/listing moderation | Backend only / partially implemented | Protected endpoints exist; current operations UI uses local preview state and disabled buttons, not those APIs. |
+| Admin transactions/audit | Backend only / partially implemented | Protected list endpoints exist; current UI uses local preview records. |
+| Admin user/role management | Missing | No backend user directory/role management endpoint; no secure UI workflow. |
+| Reviews | Missing | No review schema or endpoint found. |
+| Notifications | Backend only | In-app database inbox/read APIs exist; no SMS, email or push delivery provider/worker. |
+| Maps, image/file storage | Missing | No integration or controlled upload pipeline found. |
+| AI marketplace support | Partially implemented | Cohere, catalogue/order tools and FTS exist; no live provider/database or security integration verification. |
+| Responsive/accessibility QA | Implemented but not verified | Responsive styles and some accessible labels exist; no 375/390/412, tablet, keyboard or screen-reader test run. |
 
 ## Launch assessment
 

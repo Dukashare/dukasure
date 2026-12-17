@@ -280,7 +280,7 @@ paymentsRouter.post('/callback', async (req, res, next) => {
         )
 
         await client.query(
-          `UPDATE orders SET payment_status = 'confirmed', updated_at = now()
+          `UPDATE orders SET payment_status = 'confirmed', escrow_status = 'held', updated_at = now()
            WHERE id = $1 AND payment_status = 'pending' AND order_status = 'placed'`,
           [p.orderId],
         )

@@ -10,9 +10,10 @@
     "build": "tsc && rm -rf dist/db/migrations && cp -r src/db/migrations dist/db/migrations",
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate-cli.ts",
-    "test": "tsx --test src/ai/*.test.ts src/lib/*.test.ts"
+    "test": "tsx --test src/ai/*.test.ts src/modules/ai/*.test.ts src/lib/*.test.ts"
   },
   "dependencies": {
+    "cohere-ai": "^8.3.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",

@@ -21,6 +21,7 @@ import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminTrans
 import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
+import { AIAssistant } from '@/components/ai/AIAssistant'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -166,6 +167,7 @@ function AppFrame() {
 
       <FloatingUtilityBar />
       <SlideOverCart open={cartOpen} onClose={() => setCartOpen(false)} />
+      <AIAssistant />
     </div>
   )
 }

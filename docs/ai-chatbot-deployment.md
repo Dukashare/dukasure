@@ -1,0 +1,28 @@
+# DUKASURE AI Deployment
+
+## Render environment variables
+
+Set these variables on the `dukasure-api` Render service:
+
+- `COHERE_API_KEY`: secret Cohere API key
+- `COHERE_CHAT_MODEL`: `command-a-03-2025`
+- `COHERE_EMBED_MODEL`: `embed-v5.0-fast`
+- `AI_MAX_TOKENS`: `800`
+- `AI_TEMPERATURE`: `0.2`
+- `AI_RATE_LIMIT`: `20`
+
+Existing database, Firebase, web-origin, delivery, and M-PESA variables remain required.
+
+## Migration
+
+The normal Render `preDeployCommand` runs `npm run migrate`. Migration `009_ai_assistant.sql` creates conversation, support, feedback, and knowledge tables.
+
+## Validation
+
+After deployment:
+
+1. Verify `/api/v1/health`.
+2. Sign in and call protected AI chat with a short English message.
+3. Verify public product search.
+4. Verify another buyer cannot access an order through AI tools.
+5. Verify `/api/v1/ai/health` for an operations account.

@@ -50,6 +50,40 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
   }
 }
 
+export async function optionalRequireUser(req: Request, res: Response, next: NextFunction) {
+  const authorization = req.header('authorization')
+  if (!authorization) {
+    next()
+    return
+  }
+  const match = authorization?.match(/^Bearer\s+(.+)$/i)
+  if (!match) {
+    res.status(401).json({ error: 'Invalid authorization header' })
+    return
+  }
+  try {
+    const decoded = await verifyFirebaseToken(match[1])
+    const result = await pool.query<ApiUser>(
+      `INSERT INTO users (firebase_uid, email, display_name)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (firebase_uid) DO UPDATE
+       SET email = COALESCE(EXCLUDED.email, users.email),
+           display_name = COALESCE(EXCLUDED.display_name, users.display_name),
+           updated_at = now()
+       RETURNING id, firebase_uid AS "firebaseUid", email, display_name AS "displayName", role`,
+      [decoded.uid, decoded.email ?? null, decoded.name ?? null],
+    )
+    req.user = result.rows[0]
+    next()
+  } catch (error) {
+    if (isFirebaseTokenError(error)) {
+      res.status(401).json({ error: 'Invalid or expired authentication token' })
+      return
+    }
+    next(error)
+  }
+}
+
 export function requireRole(...roles: UserRole[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {

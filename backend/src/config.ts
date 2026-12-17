@@ -22,6 +22,12 @@ const configSchema = z.object({
     z.string().min(32).optional(),
   ),
   MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  COHERE_API_KEY: z.string().optional(),
+  COHERE_CHAT_MODEL: z.string().default('command-a-03-2025'),
+  COHERE_EMBED_MODEL: z.string().default('embed-v5.0-fast'),
+  AI_MAX_TOKENS: z.coerce.number().int().min(64).max(4096).default(800),
+  AI_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.2),
+  AI_RATE_LIMIT: z.coerce.number().int().min(1).max(120).default(20),
 })
 
 export const config = configSchema.parse(process.env)

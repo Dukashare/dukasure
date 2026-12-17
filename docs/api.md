@@ -219,6 +219,66 @@ Held/released/refunded totals. Requires vendor role.
 
 All require `operations` role.
 
+---
+
+## DUKASURE AI (`/api/v1/ai`)
+
+### `POST /api/v1/ai/chat`
+
+Submit a marketplace or buyer-support message. The endpoint supports authenticated Firebase users and guest sessions.
+
+**Headers**
+- `Authorization: Bearer <Firebase ID token>` for private tools and authenticated conversation history.
+- `x-ai-guest-id: <opaque-session-id>` for an unauthenticated conversation.
+- `Accept: text/event-stream` for streamed SSE delivery.
+
+**Body**
+```json
+{
+  "conversationId": "uuid-or-omit",
+  "message": "Find me headphones under KES 5000",
+  "context": {
+    "page": "/explore",
+    "productId": "uuid-or-omit"
+  }
+}
+```
+
+The JSON response contains `conversationId`, `message`, real `products`, real `orders`, source references, and executed tool names. SSE emits `delta` events followed by `done`.
+
+### `GET /api/v1/ai/conversations`
+
+List the signed-in user's conversations. Requires authentication.
+
+### `GET /api/v1/ai/conversations/:id`
+
+Retrieve a conversation owned by the authenticated user or matching guest session.
+
+### `DELETE /api/v1/ai/conversations/:id`
+
+Archive a conversation owned by the authenticated user or matching guest session.
+
+### `POST /api/v1/ai/conversations/:id/feedback`
+
+Submit a -1 or 1 message rating and optional feedback. Requires authentication.
+
+### `POST /api/v1/ai/support/escalate`
+
+Create a support ticket.
+
+**Body**
+```json
+{
+  "conversationId": "uuid-or-omit",
+  "category": "payment",
+  "subject": "Payment status help",
+  "description": "My STK Push is pending for order...",
+  "orderId": "uuid-or-omit"
+}
+```
+
+Order references are ownership-checked for authenticated buyers.
+
 ### `GET /api/v1/admin/vendors`
 Vendor verification queue.
 

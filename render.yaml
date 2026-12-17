@@ -36,6 +36,18 @@ services:
         sync: false
       - key: MPESA_ENV
         value: sandbox
+      - key: COHERE_API_KEY
+        sync: false
+      - key: COHERE_CHAT_MODEL
+        value: command-a-03-2025
+      - key: COHERE_EMBED_MODEL
+        value: embed-v5.0-fast
+      - key: AI_MAX_TOKENS
+        value: "800"
+      - key: AI_TEMPERATURE
+        value: "0.2"
+      - key: AI_RATE_LIMIT
+        value: "20"
 
 databases:
   - name: dukasure-postgres

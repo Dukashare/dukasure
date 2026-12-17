@@ -30,8 +30,9 @@ Firebase Analytics initializes when the SDK is supported by the browser and a me
 The root `render.yaml` defines an API web service and a private Render PostgreSQL database in Singapore. It uses paid plans; review current Render pricing before creating the Blueprint. The API build runs the database migrations before each deploy.
 
 1. Connect this repository to Render and create a Blueprint from `render.yaml`.
-2. Provide `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and `WEB_ORIGIN` when prompted. Keep the Firebase service-account JSON only in Render's secret environment variables; never commit it.
+2. Provide `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `WEB_ORIGIN`, and `COHERE_API_KEY` when prompted. Keep credentials only in Render's secret environment variables; never commit them.
 3. Set `VITE_API_BASE_URL` to the deployed API origin in the frontend hosting provider's build environment.
+4. Optionally set `COHERE_CHAT_MODEL`, `COHERE_EMBED_MODEL`, `AI_MAX_TOKENS`, `AI_TEMPERATURE`, and `AI_RATE_LIMIT`; defaults are documented in `docs/ai-chatbot-deployment.md`.
 
 The database connection is injected through Render's private connection string. For local development, copy `backend/.env.example` to `backend/.env`, set `DATABASE_URL` and `FIREBASE_PROJECT_ID`, and provide either Google Application Default Credentials or `FIREBASE_SERVICE_ACCOUNT_JSON`. Run `npm run db:migrate` before `npm run api:dev`.
 
@@ -48,6 +49,8 @@ The demo catalog migrations add 72 clearly labelled listings: 12 in each storefr
 - `src/store/AppState.tsx` loads catalog and order data from the API; the cart and delivery form remain transient browser state.
 - `backend/src/routes/` contains health, products, orders, users, payments, vendors, admin, disputes, and notifications endpoints.
 - `backend/src/lib/daraja.ts` implements M-Pesa Daraja STK Push integration.
+- `backend/src/modules/ai/` contains the Cohere provider, allowlisted tools, retrieval, persistence, and support routes.
+- `src/components/ai/AIAssistant.tsx` contains the floating DUKASURE AI conversation interface.
 - `src/locales/` contains manually maintained English and Kiswahili interface strings.
 - `public/manifest.webmanifest` and `public/sw.js` provide the installable PWA shell and static-asset caching.
 

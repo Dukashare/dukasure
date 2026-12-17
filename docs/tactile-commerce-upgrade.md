@@ -47,7 +47,7 @@
 - Frontend domain tests: 7/7 PASS
 - Backend TypeScript build: PASS
 - Backend AI tests: 9/9 PASS
-- Demo catalog migration rows: 60; 10 in each of fashion, electronics, home, beauty, kids, and grocery
+- Demo catalog migration rows: 72; 12 in each of fashion, electronics, home, beauty, kids, and grocery
 - Local database migration application: BLOCKED (missing backend environment configuration)
 - Mobile/desktop visual browser inspection: not run in this environment.
 - Live Daraja callback verification: requires deployed credentials and a real callback.

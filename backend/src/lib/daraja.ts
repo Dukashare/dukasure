@@ -6,6 +6,19 @@ const DARAJA_BASE = config.MPESA_ENV === 'production'
 
 let cachedToken: { token: string; expiresAt: number } | null = null
 
+export function assertDarajaConfigured() {
+  if (
+    !config.MPESA_CONSUMER_KEY
+    || !config.MPESA_CONSUMER_SECRET
+    || !config.MPESA_SHORTCODE
+    || !config.MPESA_PASSKEY
+    || !config.MPESA_CALLBACK_URL
+    || !config.MPESA_CALLBACK_TOKEN
+  ) {
+    throw new Error('M-Pesa payment configuration is incomplete')
+  }
+}
+
 export async function getAccessToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt) {
     return cachedToken.token
@@ -48,16 +61,20 @@ export async function initiateStkPush(params: {
   accountReference: string
   transactionDesc: string
 }): Promise<StkPushResult> {
+  assertDarajaConfigured()
   const shortcode = config.MPESA_SHORTCODE
   const passkey = config.MPESA_PASSKEY
   const callbackUrl = config.MPESA_CALLBACK_URL
-  if (!shortcode || !passkey || !callbackUrl) {
-    throw new Error('MPESA_SHORTCODE, MPESA_PASSKEY, and MPESA_CALLBACK_URL are required')
+  const callbackToken = config.MPESA_CALLBACK_TOKEN
+  if (!shortcode || !passkey || !callbackUrl || !callbackToken) {
+    throw new Error('MPESA_SHORTCODE, MPESA_PASSKEY, MPESA_CALLBACK_URL, and MPESA_CALLBACK_TOKEN are required')
   }
 
   const token = await getAccessToken()
   const timestamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14)
   const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString('base64')
+  const authenticatedCallbackUrl = new URL(callbackUrl)
+  authenticatedCallbackUrl.searchParams.set('callbackToken', callbackToken)
 
   const response = await fetch(`${DARAJA_BASE}/mpesa/stkpush/v1/processrequest`, {
     method: 'POST',
@@ -74,7 +91,7 @@ export async function initiateStkPush(params: {
       PartyA: params.phone,
       PartyB: shortcode,
       PhoneNumber: params.phone,
-      CallBackURL: callbackUrl,
+      CallBackURL: authenticatedCallbackUrl.toString(),
       AccountReference: params.accountReference,
       TransactionDesc: params.transactionDesc,
     }),

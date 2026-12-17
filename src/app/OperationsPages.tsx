@@ -36,15 +36,15 @@ export function AdminOverviewPage() {
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Panel>
-          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('verification')}</h2><Link to="/operations/verification" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
+          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('verification')}</h2><Link to="/admin/verification" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
           {Object.entries(vendors).filter(([, state]) => state.status !== 'verified').map(([id, state]) => {
             const vendor = getVendor(id)
             return vendor ? <div key={id} className="mt-3 flex items-center justify-between gap-3 rounded-control bg-canvas p-3"><div><p className="font-medium">{vendor.name}</p><p className="text-xs text-muted">{state.status === 'rejected' ? 'Rejected · resubmission required' : t('pendingReview')}</p></div><StatePill tone={state.status === 'rejected' ? 'error' : 'warning'}>{state.status}</StatePill></div> : null
           })}
         </Panel>
         <Panel>
-          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('openDisputes')}</h2><Link to="/operations/disputes" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
-          {orders.filter((order) => order.status === 'disputed').length ? orders.filter((order) => order.status === 'disputed').map((order) => <Link key={order.id} to="/operations/disputes" className="mt-3 flex items-center justify-between rounded-control bg-alert p-3"><span className="font-medium">{order.id}</span><span className="text-sm text-alert-ink">{order.disputeReason?.split(':')[0]}</span></Link>) : <p className="mt-3 text-sm text-muted">{t('noDisputes')}</p>}
+          <div className="flex items-center justify-between"><h2 className="font-display text-lg font-bold">{t('openDisputes')}</h2><Link to="/admin/disputes" className="text-sm text-primary underline">{t('seeAll')}</Link></div>
+          {orders.filter((order) => order.status === 'disputed').length ? orders.filter((order) => order.status === 'disputed').map((order) => <Link key={order.id} to="/admin/disputes" className="mt-3 flex items-center justify-between rounded-control bg-alert p-3"><span className="font-medium">{order.id}</span><span className="text-sm text-alert-ink">{order.disputeReason?.split(':')[0]}</span></Link>) : <p className="mt-3 text-sm text-muted">{t('noDisputes')}</p>}
         </Panel>
       </div>
       <div className="mt-4"><DemoNotice>These counts are derived from local sample records. Administrative decisions and permissions must be enforced and audited by a trusted backend before launch.</DemoNotice></div>
@@ -71,6 +71,7 @@ export function AdminVerificationPage() {
   return (
     <div>
       <PageTitle title={t('verification')} description="Review submitted seller information and record a reason for every non-approval decision." />
+      <div className="mb-4"><DemoNotice>Vendor records and documents are not connected to a trusted verification queue. Decisions are disabled to prevent a local preview from being mistaken for a real KYC action.</DemoNotice></div>
       {message ? <Banner>{message}</Banner> : null}
       {error ? <Banner tone="alert">{error}</Banner> : null}
       {queue.length ? <div className="space-y-4">{queue.map(([id, state]) => {
@@ -85,7 +86,7 @@ export function AdminVerificationPage() {
               <div className="rounded-control bg-canvas p-3"><p className="text-xs font-medium uppercase tracking-wide text-muted">Business evidence</p><p className="mt-1 text-sm">Not stored in this preview</p></div>
             </div>
             <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Review note / decision reason</span><textarea rows={2} value={reasons[id] ?? state.note} onChange={(event) => setReasons((prev) => ({ ...prev, [id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Explain what is approved or what needs attention." /></label>
-            <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => decide(id, 'verified')}><BadgeCheck size={16} className="mr-1" />{t('approveVendor')}</Button><Button variant="secondary" onClick={() => decide(id, 'pending')}>{t('requestChanges')}</Button><Button variant="danger" onClick={() => decide(id, 'rejected')}>Reject application</Button></div>
+            <div className="mt-3 flex flex-wrap gap-2"><Button disabled onClick={() => decide(id, 'verified')}><BadgeCheck size={16} className="mr-1" />{t('approveVendor')}</Button><Button disabled variant="secondary" onClick={() => decide(id, 'pending')}>{t('requestChanges')}</Button><Button disabled variant="danger" onClick={() => decide(id, 'rejected')}>Reject application</Button></div>
           </Panel>
         )
       })}</div> : <EmptyState title="Verification queue is clear" body="New vendor applications will appear here." illustration={<DoodleShield className="text-primary mx-auto mb-3" />} />}
@@ -111,6 +112,7 @@ export function AdminListingsPage() {
   return (
     <div>
       <PageTitle title="Listing moderation" description="Approve or reject listings before they appear in buyer search." />
+      <div className="mb-4"><DemoNotice>Moderation records are local preview data, not a server-enforced queue. Decisions are disabled until backend moderation and audit logging are connected.</DemoNotice></div>
       {error ? <Banner tone="alert">{error}</Banner> : null}
       {pending.length ? <div className="space-y-3">{pending.map((product) => {
         const vendor = getVendor(product.vendorId)
@@ -119,11 +121,11 @@ export function AdminListingsPage() {
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{product.name.en}</h2><p className="mt-1 text-sm text-muted">{vendor?.name} · {formatKes(product.priceKes)} · {product.stock} in stock</p></div><StatePill tone="warning">Pending review</StatePill></div>
             <p className="mt-3 text-sm leading-6">{product.description.en}</p>
             <label className="mt-3 block"><span className="mb-2 block text-sm font-medium">Moderation note</span><textarea rows={2} value={notes[product.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [product.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" /></label>
-            <div className="mt-3 flex gap-2"><Button onClick={() => moderate(product.id, 'approved')}>Approve listing</Button><Button variant="danger" onClick={() => moderate(product.id, 'rejected')}>Reject listing</Button></div>
+            <div className="mt-3 flex gap-2"><Button disabled onClick={() => moderate(product.id, 'approved')}>Approve listing</Button><Button disabled variant="danger" onClick={() => moderate(product.id, 'rejected')}>Reject listing</Button></div>
           </Panel>
         )
       })}</div> : <EmptyState title="No listings awaiting moderation" body="New vendor listings will appear here before publication." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
-      {other.length ? <Panel className="mt-5"><h2 className="font-display text-lg font-bold">Previously reviewed</h2><div className="mt-3 divide-y divide-line">{other.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{product.name.en}</p><p className="text-xs text-muted">{listings[product.id]?.note}</p></div><div className="flex items-center gap-2"><StatePill tone={listings[product.id]?.status === 'rejected' ? 'error' : 'neutral'}>{listings[product.id]?.status}</StatePill>{listings[product.id]?.status === 'rejected' ? <Button variant="secondary" onClick={() => setListingStatus(product.id, 'approved', 'Approved after resubmission.')}>Approve</Button> : null}</div></div>)}</div></Panel> : null}
+      {other.length ? <Panel className="mt-5"><h2 className="font-display text-lg font-bold">Previously reviewed</h2><div className="mt-3 divide-y divide-line">{other.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{product.name.en}</p><p className="text-xs text-muted">{listings[product.id]?.note}</p></div><div className="flex items-center gap-2"><StatePill tone={listings[product.id]?.status === 'rejected' ? 'error' : 'neutral'}>{listings[product.id]?.status}</StatePill>{listings[product.id]?.status === 'rejected' ? <Button disabled variant="secondary" onClick={() => setListingStatus(product.id, 'approved', 'Approved after resubmission.')}>Approve</Button> : null}</div></div>)}</div></Panel> : null}
     </div>
   )
 }
@@ -156,7 +158,7 @@ export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boole
           return <div key={order.id} className="grid gap-2 border-b border-line pb-3 last:border-0 sm:grid-cols-[1fr_1fr_auto] sm:items-center"><div><p className="font-semibold">{order.id}</p><p className="mt-1 text-xs text-muted">{order.address.name} · {order.mpesaPhone} · {date(order.createdAt)}</p></div><p className="text-sm text-muted">Order status: {order.status.replaceAll('_', ' ')}</p><div className="flex items-center justify-between gap-3 sm:justify-end"><span className="font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</span><StatePill tone={payment.tone}>{payment.label}</StatePill></div></div>
         })}</div> : <p className="text-sm text-muted">{t('paymentsEmpty')}</p>}
       </Panel>
-      <div className="mt-4"><DemoNotice>Refunds, payout execution, and M-Pesa callbacks are simulations only. Production money movement must be authorized and recorded server-side.</DemoNotice></div>
+      <div className="mt-4"><DemoNotice>These records are local preview data. M-Pesa callbacks can record confirmed collections, but provider-backed refunds, vendor payouts, reconciliation, and live operational reporting are not implemented.</DemoNotice></div>
     </div>
   )
 }
@@ -178,13 +180,14 @@ export function AdminDisputesPage() {
   return (
     <div>
       <PageTitle title="Dispute cases" description="Review the order history and record a reason before resolving. Active disputes block automatic release." />
+      <div className="mb-4"><DemoNotice>Dispute resolution is disabled because provider-confirmed refunds and vendor payouts are not integrated. No funds will be represented as moved from this preview.</DemoNotice></div>
       {error ? <Banner tone="alert">{error}</Banner> : null}
       {disputes.length ? <div className="space-y-4">{disputes.map((order) => <Panel key={order.id}>
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{order.address.name} · {formatKes(order.amountKes)}</p></div><StatePill tone="error">{order.status}</StatePill></div>
         <div className="mt-3 rounded-control bg-alert p-3 text-sm"><p className="font-medium">{order.disputeReason?.split(':')[0] ?? 'Reported issue'}</p><p className="mt-1 text-muted">{order.disputeReason?.split(':').slice(1).join(':').trim() || 'No extra details supplied.'}</p></div>
         <p className="mt-3 text-xs text-muted">Opened: {date(order.audit.at(-1)?.at ?? order.createdAt)} · Target resolution: 48 hours</p>
         <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Resolution explanation (required)</span><textarea rows={3} minLength={10} value={notes[order.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [order.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Summarize evidence reviewed and why this outcome is fair." /></label>
-        <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>
+        <div className="mt-3 flex flex-wrap gap-2"><Button disabled variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button disabled onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>
       </Panel>)}</div> : <EmptyState title="No open disputes" body="New buyer reports will be listed here with their order timeline." illustration={<DoodleShield className="text-primary mx-auto mb-3" />} />}
     </div>
   )

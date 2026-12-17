@@ -48,6 +48,13 @@ type ApiOrder = {
   lines: OrderRecord['lines']
 }
 
+type ApiPayment = {
+  id: string
+  status: string
+  providerReference: string | null
+  failureReason: string | null
+}
+
 type Snapshot = {
   locale: Locale
   cart: CartLine[]
@@ -79,8 +86,14 @@ type Store = Snapshot & {
   setCartQuantity: (productId: string, quantity: number) => void
   removeFromCart: (productId: string) => void
   placeOrder: (lines: CartLine[], address: Address, idempotencyKey: string) => Promise<{ orderId: string }>
-  initiatePayment: (orderId: string, phone: string, idempotencyKey: string) => Promise<{ paymentId: string; status: string; reused?: boolean }>
-  getPaymentStatus: (paymentId: string) => Promise<{ id: string; status: string; providerReference: string | null; failureReason: string | null }>
+  initiatePayment: (orderId: string, phone: string, idempotencyKey: string) => Promise<{
+    paymentId: string
+    status: string
+    reused?: boolean
+    outcome?: 'unknown'
+  }>
+  getPaymentStatus: (paymentId: string) => Promise<ApiPayment>
+  getCurrentPayment: (orderId: string) => Promise<ApiPayment | null>
   cancelOrder: (id: string) => Promise<void>
   apply: (id: string, event: OrderEvent) => TransitionResult | null
   removeOrder: (id: string) => void
@@ -330,8 +343,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     },
     getPaymentStatus: async (paymentId) => {
       if (!user) throw new Error('Sign in before checking payment.')
-      const result = await apiRequest<{ payment: { id: string; status: string; providerReference: string | null; failureReason: string | null }}>(
+      const result = await apiRequest<{ payment: ApiPayment }>(
         `/payments/${encodeURIComponent(paymentId)}`,
+        {},
+        user,
+      )
+      return result.payment
+    },
+    getCurrentPayment: async (orderId) => {
+      if (!user) throw new Error('Sign in before checking payment.')
+      const result = await apiRequest<{ payment: ApiPayment | null }>(
+        `/payments/orders/${encodeURIComponent(orderId)}/current`,
         {},
         user,
       )

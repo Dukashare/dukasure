@@ -17,6 +17,10 @@ const configSchema = z.object({
   MPESA_SHORTCODE: z.string().optional(),
   MPESA_PASSKEY: z.string().optional(),
   MPESA_CALLBACK_URL: z.string().url().optional(),
+  MPESA_CALLBACK_TOKEN: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().min(32).optional(),
+  ),
   MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
 })
 

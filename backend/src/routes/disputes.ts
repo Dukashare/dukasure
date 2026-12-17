@@ -24,14 +24,30 @@ disputesRouter.post('/orders/:orderId', requireUser, requireRole('buyer'), async
   try {
     await client.query('BEGIN')
 
-    const order = await client.query<{ id: string; buyerId: string; orderStatus: string }>(
-      `SELECT id, buyer_id AS "buyerId", order_status AS "orderStatus"
+    const order = await client.query<{ id: string; orderStatus: string; paymentStatus: string }>(
+      `SELECT id, order_status AS "orderStatus", payment_status AS "paymentStatus"
        FROM orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE`,
       [orderId.data, req.user!.id],
     )
     if (!order.rowCount) {
       await client.query('ROLLBACK')
       res.status(404).json({ error: 'Order not found' })
+      return
+    }
+    if (!['placed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.rows[0].orderStatus)
+      || order.rows[0].paymentStatus !== 'confirmed') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'A dispute can only be opened for an active order with confirmed payment' })
+      return
+    }
+
+    const escrow = await client.query<{ status: string }>(
+      `SELECT status FROM escrow_holds WHERE order_id = $1 FOR UPDATE`,
+      [orderId.data],
+    )
+    if (!escrow.rowCount || escrow.rows[0].status !== 'held') {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'This order does not have an active escrow hold to protect' })
       return
     }
 
@@ -57,7 +73,7 @@ disputesRouter.post('/orders/:orderId', requireUser, requireRole('buyer'), async
       [orderId.data],
     )
     await client.query(
-      `UPDATE orders SET auto_release_at = NULL, updated_at = now() WHERE id = $1`,
+      `UPDATE orders SET order_status = 'disputed', auto_release_at = NULL, updated_at = now() WHERE id = $1`,
       [orderId.data],
     )
 
@@ -86,6 +102,19 @@ disputesRouter.get('/orders/:orderId', requireUser, async (req, res, next) => {
   }
 
   try {
+    const access = await pool.query(
+      `SELECT 1
+       FROM orders o
+       LEFT JOIN vendors v ON v.id = o.vendor_id
+       WHERE o.id = $1
+         AND (o.buyer_id = $2 OR v.owner_user_id = $2 OR $3 = 'operations')`,
+      [orderId.data, req.user!.id, req.user!.role],
+    )
+    if (!access.rowCount) {
+      res.status(404).json({ error: 'Order not found' })
+      return
+    }
+
     const result = await pool.query(
       `SELECT id, order_id AS "orderId", opened_by AS "openedBy", reason, description, status, evidence,
               resolution_note AS "resolutionNote", resolved_by AS "resolvedBy", resolved_at AS "resolvedAt",
@@ -99,100 +128,6 @@ disputesRouter.get('/orders/:orderId', requireUser, async (req, res, next) => {
   }
 })
 
-const resolveSchema = z.object({
-  resolution: z.enum(['release', 'refund']),
-  note: z.string().trim().min(1).max(2000),
-})
-
-// Resolve a dispute (ops only).
-disputesRouter.patch('/:id', requireUser, requireRole('operations'), async (req, res, next) => {
-  const id = z.string().uuid().safeParse(req.params.id)
-  const parsed = resolveSchema.safeParse(req.body)
-  if (!id.success || !parsed.success) {
-    res.status(400).json({ error: 'Invalid resolution request', details: parsed.success ? undefined : parsed.error.flatten() })
-    return
-  }
-
-  const client = await pool.connect()
-  try {
-    await client.query('BEGIN')
-
-    const dispute = await client.query<{ id: string; orderId: string; status: string }>(
-      `SELECT id, order_id AS "orderId", status FROM disputes WHERE id = $1 FOR UPDATE`,
-      [id.data],
-    )
-    if (!dispute.rowCount) {
-      await client.query('ROLLBACK')
-      res.status(404).json({ error: 'Dispute not found' })
-      return
-    }
-    if (dispute.rows[0].status !== 'open' && dispute.rows[0].status !== 'under_review') {
-      await client.query('ROLLBACK')
-      res.status(409).json({ error: 'Dispute is already resolved' })
-      return
-    }
-
-    const orderId = dispute.rows[0].orderId
-    const newStatus = parsed.data.resolution === 'release' ? 'resolved_release' : 'resolved_refund'
-
-    await client.query(
-      `UPDATE disputes SET status = $1, resolution_note = $2, resolved_by = $3, resolved_at = now(), updated_at = now()
-       WHERE id = $4`,
-      [newStatus, parsed.data.note, req.user!.id, id.data],
-    )
-
-    const escrow = await client.query<{ id: string; amountKes: number }>(
-      `SELECT id, amount_kes AS "amountKes" FROM escrow_holds WHERE order_id = $1 FOR UPDATE`,
-      [orderId],
-    )
-
-    if (escrow.rowCount) {
-      const escrowId = escrow.rows[0].id
-      const amount = escrow.rows[0].amountKes
-
-      if (parsed.data.resolution === 'release') {
-        await client.query(
-          `UPDATE escrow_holds SET status = 'released', released_at = now(), updated_at = now() WHERE id = $1`,
-          [escrowId],
-        )
-        await client.query(
-          `UPDATE orders SET order_status = 'completed', escrow_status = 'released', updated_at = now() WHERE id = $1`,
-          [orderId],
-        )
-        await client.query(
-          `INSERT INTO ledger_entries (order_id, entry_type, account, amount_kes, description, idempotency_key)
-           VALUES ($1, 'debit', 'escrow_hold', $2, 'Dispute resolved - release to vendor', 'dispute-release-' || $1)`,
-          [orderId, amount],
-        )
-      } else {
-        await client.query(
-          `UPDATE escrow_holds SET status = 'refunded', refunded_at = now(), updated_at = now() WHERE id = $1`,
-          [escrowId],
-        )
-        await client.query(
-          `UPDATE orders SET order_status = 'cancelled', escrow_status = 'refunded', payment_status = 'refunded', updated_at = now() WHERE id = $1`,
-          [orderId],
-        )
-        await client.query(
-          `INSERT INTO ledger_entries (order_id, entry_type, account, amount_kes, description, idempotency_key)
-           VALUES ($1, 'credit', 'refund', $2, 'Dispute resolved - refund to buyer', 'dispute-refund-' || $1)`,
-          [orderId, amount],
-        )
-      }
-    }
-
-    await client.query(
-      `INSERT INTO audit_events (actor_id, actor_role, entity_type, entity_id, action, payload)
-       VALUES ($1, 'operations', 'dispute', $2, $3, $4)`,
-      [req.user!.id, id.data, `dispute_${parsed.data.resolution}`, JSON.stringify({ orderId, note: parsed.data.note })],
-    )
-
-    await client.query('COMMIT')
-    res.json({ disputeId: id.data, status: newStatus })
-  } catch (error) {
-    await client.query('ROLLBACK')
-    next(error)
-  } finally {
-    client.release()
-  }
+disputesRouter.patch('/:id', requireUser, requireRole('operations'), (_req, res) => {
+  res.status(503).json({ error: 'Dispute resolution is unavailable until provider-confirmed refunds and vendor payouts are implemented.' })
 })

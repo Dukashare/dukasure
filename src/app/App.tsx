@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { ArrowUpRight, LogIn, Package, Search, ShoppingBag, Store, UserRound } from 'lucide-react'
+import { ArrowUpRight, LogIn, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
 import { FirebaseAuthProvider, useAuth } from '@/store/AuthState'
 import {
@@ -32,11 +32,22 @@ const navigation: NavItem[] = [
 ]
 
 function RoleRequired({ children, roles }: { children: ReactNode; roles: Array<'buyer' | 'vendor' | 'operations'> }) {
-  const { loading, user, role } = useAuth()
+  const { loading, user, role, roleLoadFailed, retryRoleLoad } = useAuth()
   const t = useT()
   const location = useLocation()
   if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
   if (!user) return <SignInPage returnTo={location.pathname} />
+  if (roleLoadFailed) {
+    return (
+      <div role="alert" className="mx-auto max-w-xl rounded-card border border-alert-line bg-alert p-5 text-sm">
+        <p className="font-semibold text-alert-ink">We could not verify your account permissions.</p>
+        <p className="mt-1 text-alert-ink">No access decision was made. Check your connection and try again.</p>
+        <button type="button" className="mt-3 min-h-11 rounded-control bg-surface px-4 font-semibold text-primary" onClick={() => void retryRoleLoad()}>
+          Retry permission check
+        </button>
+      </div>
+    )
+  }
   if (!role || !roles.includes(role)) return <Navigate to="/" replace />
   return children
 }
@@ -57,6 +68,7 @@ function AppFrame() {
   const [cartOpen, setCartOpen] = useState(false)
   const location = useLocation()
   const isVendorArea = location.pathname.startsWith('/vendor')
+  const isAdminArea = location.pathname.startsWith('/admin')
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -79,9 +91,20 @@ function AppFrame() {
               Vendor dashboard
             </Link>
           ) : null}
+          {!isAdminArea && role === 'operations' ? (
+            <Link to="/admin" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-white sm:inline-flex" aria-label="Open admin dashboard">
+              <ShieldCheck size={17} aria-hidden="true" />
+              Admin dashboard
+            </Link>
+          ) : null}
           {!isVendorArea && role === 'vendor' ? (
             <Link to="/vendor" className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-primary text-primary sm:hidden" aria-label="Open vendor dashboard">
               <Store size={19} aria-hidden="true" />
+            </Link>
+          ) : null}
+          {!isAdminArea && role === 'operations' ? (
+            <Link to="/admin" className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-primary text-primary sm:hidden" aria-label="Open admin dashboard">
+              <ShieldCheck size={19} aria-hidden="true" />
             </Link>
           ) : null}
           <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
@@ -110,6 +133,7 @@ function AppFrame() {
         <nav aria-label={t('buyer')} className="hidden items-center gap-2 px-4 py-3 sm:flex">
           {navigation.map((item) => <NavItemLink key={item.to} item={item} />)}
           {role === 'vendor' && !isVendorArea ? <Link to="/vendor" className="ml-1 inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-primary hover:bg-trust"><Store size={17} aria-hidden="true" />Vendor dashboard</Link> : null}
+          {role === 'operations' && !isAdminArea ? <Link to="/admin" className="ml-1 inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-primary hover:bg-trust"><ShieldCheck size={17} aria-hidden="true" />Admin dashboard</Link> : null}
           <Link to="/cart" className="ml-auto inline-flex items-center gap-2 rounded-control px-3 py-2 text-sm font-medium text-primary hover:bg-trust">{t('cart')}<ArrowUpRight size={15} aria-hidden="true" /></Link>
         </nav>
         {isVendorArea ? (

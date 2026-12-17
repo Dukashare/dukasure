@@ -22,8 +22,7 @@ export function firebaseAuth() {
 
     if (parsed === undefined) {
       throw new Error(
-        'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Ensure the full service-account JSON is pasted (or base64-encoded). First 80 chars: ' +
-        raw.slice(0, 80),
+        'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Ensure the full service-account JSON is pasted (or base64-encoded).',
       )
     }
 

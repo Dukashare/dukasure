@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
 import { DoodleAsset } from '@/components/doodles'
 import { formatKes, isKePhone } from '@/lib/format'
+import { ApiError } from '@/lib/api'
 import { useApp } from '@/store/AppState'
 
-type PaymentStatus = 'idle' | 'request_sent' | 'check_phone' | 'verifying' | 'confirmed' | 'failed'
+type PaymentStatus = 'idle' | 'request_sent' | 'check_phone' | 'verifying' | 'unknown' | 'confirmed' | 'failed'
 
 export function MPesaCheckoutSheet({
   orderId,
@@ -19,7 +20,7 @@ export function MPesaCheckoutSheet({
   phone: string
   onClose: () => void
 }) {
-  const { initiatePayment, getPaymentStatus, refreshOrders } = useApp()
+  const { initiatePayment, getPaymentStatus, getCurrentPayment, refreshOrders } = useApp()
   const [paymentPhone, setPaymentPhone] = useState(phone)
   const [status, setStatus] = useState<PaymentStatus>('idle')
   const [error, setError] = useState('')
@@ -28,33 +29,40 @@ export function MPesaCheckoutSheet({
   const polling = useRef(false)
 
   useEffect(() => {
-    if (!paymentId.current || !polling.current) return
-    const id = paymentId.current
-    const timer = window.setInterval(async () => {
+    if (!polling.current) return
+    let active = true
+    async function checkStatus() {
       try {
-        const result = await getPaymentStatus(id)
+        const result = paymentId.current
+          ? await getPaymentStatus(paymentId.current)
+          : await getCurrentPayment(orderId)
+        if (!active || !result) return
+        paymentId.current = result.id
         if (result.status === 'confirmed') {
           polling.current = false
           setStatus('confirmed')
           await refreshOrders()
-          window.clearInterval(timer)
         } else if (result.status === 'failed') {
           polling.current = false
           setStatus('failed')
           setError(result.failureReason || 'The M-Pesa payment failed or was cancelled.')
-          window.clearInterval(timer)
         } else {
-          setStatus((current) => current === 'verifying' ? current : 'verifying')
+          setStatus((current) => current === 'verifying' ? current : result.status === 'pending' ? 'check_phone' : 'unknown')
         }
       } catch (reason) {
+        if (!active) return
         polling.current = false
-        setStatus('failed')
-        setError(reason instanceof Error ? reason.message : 'Could not verify payment.')
-        window.clearInterval(timer)
+        setStatus('unknown')
+        setError(reason instanceof Error ? reason.message : 'Could not verify payment status. Do not send another payment request.')
       }
-    }, 3000)
-    return () => window.clearInterval(timer)
-  }, [getPaymentStatus, refreshOrders, status])
+    }
+    const timer = window.setInterval(() => void checkStatus(), 3000)
+    void checkStatus()
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [getCurrentPayment, getPaymentStatus, orderId, refreshOrders, status])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -68,26 +76,28 @@ export function MPesaCheckoutSheet({
     try {
       const result = await initiatePayment(orderId, paymentPhone, idempotencyKey.current)
       paymentId.current = result.paymentId
-      setStatus('check_phone')
       polling.current = true
-      await Promise.resolve()
-      if (result.status === 'confirmed') {
+      setStatus(result.status === 'failed' ? 'failed' : result.outcome === 'unknown' ? 'unknown' : 'check_phone')
+      if (result.status === 'failed') {
         polling.current = false
-        setStatus('confirmed')
-        await refreshOrders()
-      } else if (result.status === 'failed') {
-        polling.current = false
-        setStatus('failed')
-      } else {
-        setStatus('verifying')
+        setError('M-Pesa did not accept the request. You can safely retry.')
+        idempotencyKey.current = crypto.randomUUID()
+      } else if (result.outcome === 'unknown') {
+        setError('We could not confirm whether the prompt reached your phone. Do not retry while we check the payment status.')
       }
     } catch (reason) {
-      setStatus('failed')
-      setError(reason instanceof Error ? reason.message : 'The M-Pesa request could not be sent.')
+      if (reason instanceof ApiError && [400, 401, 403, 404, 409, 503].includes(reason.status)) {
+        setStatus('failed')
+        setError(reason.message)
+      } else {
+        setStatus('unknown')
+        polling.current = true
+        setError('The request response was lost. Checking the order for an existing payment; do not retry yet.')
+      }
     }
   }
 
-  const step = status === 'idle' ? 0 : status === 'request_sent' ? 1 : status === 'check_phone' ? 2 : status === 'verifying' ? 3 : 4
+  const step = status === 'idle' ? 0 : status === 'request_sent' ? 1 : status === 'check_phone' ? 2 : status === 'verifying' || status === 'unknown' ? 3 : 4
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-primary/35 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="mpesa-title">
       <section className="paper-surface max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-card">
@@ -115,7 +125,16 @@ export function MPesaCheckoutSheet({
           <div className="mt-6 text-center">
             {status === 'check_phone' ? <Smartphone className="mx-auto text-primary" /> : <LoaderCircle className="mx-auto animate-spin text-primary" />}
             <p className="mt-3 font-semibold">{status === 'check_phone' ? 'Check Phone for PIN' : 'Verifying Payment'}</p>
-            <p className="mt-1 text-sm text-muted">{status === 'check_phone' ? 'Enter your M-Pesa PIN only on your phone.' : 'Waiting for the real Daraja callback.'}</p>
+            <p className="mt-1 text-sm text-muted">{status === 'check_phone' ? 'Enter your M-Pesa PIN only on your phone.' : 'Waiting for backend-confirmed payment status.'}</p>
+            {status === 'check_phone' ? <button type="button" onClick={() => setStatus('verifying')} className="mt-3 min-h-11 text-sm font-medium text-primary underline">I entered my PIN</button> : null}
+          </div>
+        ) : null}
+        {status === 'unknown' ? (
+          <div className="mt-6 text-center">
+            <LoaderCircle className="mx-auto animate-spin text-primary" />
+            <p className="mt-3 font-semibold">Payment status unknown</p>
+            <p role="status" className="mt-1 text-sm text-muted">{error || 'Checking the order payment record. Keep this screen open and do not send another payment request.'}</p>
+            <button type="button" onClick={() => { polling.current = true; setStatus('verifying') }} className="mt-3 min-h-11 text-sm font-medium text-primary underline">Check status now</button>
           </div>
         ) : null}
         {status === 'confirmed' ? (

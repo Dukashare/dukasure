@@ -10,7 +10,7 @@
     "build": "tsc && rm -rf dist/db/migrations && cp -r src/db/migrations dist/db/migrations",
     "start": "node dist/server.js",
     "migrate": "tsx src/db/migrate-cli.ts",
-    "test": "tsx --test src/ai/*.test.ts"
+    "test": "tsx --test src/ai/*.test.ts src/lib/*.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

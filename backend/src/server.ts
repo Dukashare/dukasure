@@ -7,9 +7,11 @@ import { firebaseAuth } from './auth/firebase.js'
 try {
   firebaseAuth()
 } catch (error) {
-  console.error(JSON.stringify({ event: 'firebase_admin_initialization_failed' }))
+  const errorName = error instanceof Error ? error.name : 'UnknownError'
+  console.error(JSON.stringify({ event: 'firebase_admin_initialization_failed', errorName }))
+  await pool.end()
   process.exitCode = 1
-  throw error
+  process.exit(1)
 }
 
 const server = app.listen(config.PORT, () => {

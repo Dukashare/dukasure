@@ -144,7 +144,11 @@ paymentsRouter.post('/stk-push', requireUser, requireRole('buyer'), async (req, 
       customerMessage: stkResult.CustomerMessage,
     })
   } catch (error) {
-    console.error('M-Pesa STK Push outcome is unknown; payment requires reconciliation', error)
+    console.error(JSON.stringify({
+      event: 'mpesa_stk_outcome_unknown',
+      paymentId,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    }))
     await pool.query(
       `UPDATE payments SET failure_reason = $1, updated_at = now()
        WHERE id = $2 AND status = 'initiated'`,

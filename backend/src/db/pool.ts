@@ -9,5 +9,6 @@ export const pool = new pg.Pool({
 })
 
 pool.on('error', (error) => {
-  console.error('Unexpected PostgreSQL pool error', error)
+  const errorCode = 'code' in error && typeof error.code === 'string' ? error.code : undefined
+  console.error(JSON.stringify({ event: 'postgres_pool_error', errorName: error.name, errorCode }))
 })

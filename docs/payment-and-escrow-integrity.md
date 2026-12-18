@@ -6,6 +6,7 @@
 2. STK initiation inserts an `initiated` payment row under an order lock before calling Daraja. A repeated active payment is reused. An uncertain HTTP result remains `initiated`; the endpoint warns against retrying blindly.
 3. Callback processing checks the URL token, parses a Zod schema, locks payment and order, compares merchant ID, amount, and phone on success, and updates payment/order, escrow hold, ledger entry, and audit row in one transaction. Duplicate success callbacks are short-circuited. Unmatched callbacks are kept in an inbox.
 4. Delivery confirmation, automatic escrow release, refund, payout and dispute resolution are unavailable (503 or no endpoint). No real-money release path is exposed by these routes.
+5. STK initiation is now additionally gated by `MPESA_PAYMENTS_ENABLED`, which defaults to `false` and is enforced server-side in `assertDarajaConfigured()`. This is a safety control, not readiness evidence; leave it false in production.
 
 ## Critical gaps
 
@@ -22,7 +23,7 @@
 
 ## Safe operating stance
 
-Use Daraja sandbox only until the P0 gaps close. A successful STK initiation is not payment confirmation. A callback must match a persisted payment and order; an unmatched callback is not confirmation. Never instruct a buyer to repeat an unresolved payment. No code path should mark escrow released until an authorized provider payout is confirmed and reconciled.
+Keep `MPESA_PAYMENTS_ENABLED=false` in production and use Daraja sandbox only until the P0 gaps close. A successful STK initiation is not payment confirmation. A callback must match a persisted payment and order; an unmatched callback is not confirmation. Never instruct a buyer to repeat an unresolved payment. No code path should mark escrow released until an authorized provider payout is confirmed and reconciled.
 
 ## Required transaction test matrix
 

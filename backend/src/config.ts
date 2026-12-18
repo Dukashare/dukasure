@@ -22,6 +22,8 @@ const configSchema = z.object({
     z.string().min(32).optional(),
   ),
   MPESA_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  // Payments remain disabled unless explicitly enabled for a verified environment.
+  MPESA_PAYMENTS_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   COHERE_API_KEY: z.string().optional(),
   COHERE_CHAT_MODEL: z.string().default('command-a-03-2025'),
   COHERE_EMBED_MODEL: z.string().default('embed-v5.0-fast'),

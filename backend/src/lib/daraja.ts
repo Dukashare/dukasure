@@ -7,6 +7,9 @@ const DARAJA_BASE = config.MPESA_ENV === 'production'
 let cachedToken: { token: string; expiresAt: number } | null = null
 
 export function assertDarajaConfigured() {
+  if (!config.MPESA_PAYMENTS_ENABLED) {
+    throw new Error('M-Pesa payments are disabled by the server-side feature flag')
+  }
   if (
     !config.MPESA_CONSUMER_KEY
     || !config.MPESA_CONSUMER_SECRET

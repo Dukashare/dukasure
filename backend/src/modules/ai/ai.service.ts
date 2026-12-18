@@ -9,7 +9,6 @@ import { AI_TOOL_DEFINITIONS, executeAiTool } from './ai.tools.js'
 export type AiChatRequest = {
   message: string
   user?: ApiUser
-  conversationId: string
   history: Array<{ role: 'user' | 'assistant'; content: string }>
   context?: { page?: string; productId?: string }
 }
@@ -106,7 +105,6 @@ export async function createAiChat(request: AiChatRequest): Promise<AiChatRespon
           name,
           call.function?.arguments ?? '{}',
           request.user,
-          request.conversationId,
         )
         toolResults.push(result)
         if (typeof result === 'object' && result !== null) {

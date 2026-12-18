@@ -246,6 +246,17 @@ export function AIAssistant() {
           {error ? (
             <div role="alert" className="mx-4 mb-2 rounded-control bg-alert p-3 text-xs text-alert-ink">
               <p>{error}</p>
+              {messages.some((message) => message.role === 'user') ? (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user')
+                    if (lastUserMessage) void sendMessage(undefined, lastUserMessage.content)
+                  }}
+                  className="mt-2 mr-3 min-h-10 font-semibold underline disabled:opacity-50"
+                >Try last message again</button>
+              ) : null}
               <button type="button" onClick={() => void escalate()} className="mt-2 inline-flex min-h-10 items-center gap-2 font-semibold"><CircleHelp size={15} />Ask for human support</button>
             </div>
           ) : (

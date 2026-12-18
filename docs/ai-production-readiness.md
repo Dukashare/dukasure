@@ -1,21 +1,36 @@
-# AI production readiness
+# DUKASURE AI production readiness
 
-## Status
+## Decision: NO-GO
 
-The backend uses Cohere v2 Chat, server-only credentials, a fixed function allowlist, Zod argument validation, buyer ownership predicates, bounded conversation history, a PostgreSQL full-text knowledge index and an AI-specific request limiter. The Cohere model ID is listed in current Cohere documentation. These paths compile and unit tests pass, but a live provider call and PostgreSQL integration/security tests were not run.
+Code changes improve tool schema validity, discovery filters, conversation deletion and UI retry. They do not demonstrate deployed Cohere connectivity, live database correctness, private-data isolation, Kiswahili quality, or operational cost controls.
 
-## Remaining issues
+## Acceptance status
 
-- Native streaming was removed because the previous SSE implementation made a second model request and split completed output into fake word deltas. JSON response is now explicit; add true streaming only with tool transitions, cancellation and partial persistence.
-- Product-page context is not yet loaded from the authorized backend; client-controlled page text is intentionally not passed to the system prompt.
-- Catalogue has no variants/MOQ fields; assistant must say these cannot be verified.
-- Retrieval is English PostgreSQL FTS over seeded guidance; Kiswahili policy retrieval and policy effective dates/versioning are missing.
-- Rate limiting is in-process and therefore not shared across instances.
-- Add provider 429/timeout/invalid response tests, tool abuse/ownership tests, cross-user conversation tests, support escalation tests and spend controls.
-- Usage counts may be persisted if returned; no cost dashboard, budget ceiling, or alert exists.
+| Criterion | Status | Evidence / blocker |
+|---|---|---|
+| Cohere v2 integration | PARTIAL | Correct SDK path and documented model ID; no live integration test or deployment configuration inspection. |
+| Real product catalogue | PARTIAL | Queries current PostgreSQL approved listings; no staging DB test. No MOQ/variant/bulk-tier fields. |
+| Only buyer-owned order access | PARTIAL | Role and `buyer_id` predicates are in code; no cross-user integration tests. |
+| Verified payment/order status | PARTIAL | Uses persisted marketplace records; no provider reconciliation and no staging scenarios. |
+| Approved policies | PARTIAL | Seeded English FTS corpus; approval/version/effective date and coverage gaps remain. |
+| Unauthorized tool execution prevention | PARTIAL | Fixed allowlist, strict arguments, read-only tools, and new unit tests; no API red-team/integration suite. |
+| Conversation privacy | PARTIAL | Owner checks and hard-delete endpoint; guest ID is caller supplied; no retention expiry and isolation tests. |
+| English and Kiswahili | PARTIAL | Prompt requests user language; Cohere docs don't list Kiswahili among Command A trained languages and no Kiswahili eval exists. |
+| Failure recovery | PARTIAL | Timeout/retry configured and generic 503; no provider 429/invalid response/DB outage/stream interruption tests. |
+| Monitoring and cost | BLOCKED | Token counts persisted; no estimated cost, dashboard, budget, alerts, or distributed rate limiter. |
+| Application integration | PARTIAL | Current React widget calls current API and offers product/order links; browser/device accessibility test absent. |
 
-## Prompt and tool boundaries
+## Deployment requirements
 
-Tools are an explicit backend allowlist. Product facts come from approved, verified listings. Order/payment tools query authenticated buyer-owned data. The assistant has no mutation tool for payment, escrow, refund, dispute or delivery state. Tool results and user content are untrusted. No generic SQL, URL fetch, filesystem or arbitrary code tool exists.
+1. Run tests and build on the release commit; stage the exact migration set and verify migrations on a disposable database.
+2. Use a server-side Cohere key only. Confirm configured model is `command-a-03-2025` or separately verify the chosen override, account access, quotas, and spend limit.
+3. Run real Cohere plus PostgreSQL integration tests for tool calls, buyer isolation, current product/order/payment records, errors and rate limits. Label mocked tests as unit only.
+4. Verify policy copy with owners and add approval/version/effective dates; test English and Kiswahili retrieval and response expectations.
+5. Configure distributed rate limits, redacted telemetry, latency/token/cost monitoring, alerts, retention/deletion operations and support ownership.
+6. Keep AI read-only for all financial and order actions. Do not add refund, payout, release or dispute-decision tools.
 
-See [AI architecture](ai-chatbot-architecture.md), [security](ai-chatbot-security.md), and [progress](ai-refinement-progress.md).
+## Dependencies
+
+Staging Cohere credentials and quota; isolated PostgreSQL database; Firebase test identity; approved policy owners/content; external monitoring and shared limiter; browser test environment and accessibility review.
+
+See [follow-up audit](ai-followup-audit.md), [tool security](ai-tool-security.md), [testing report](ai-testing-report.md), and [monitoring](ai-monitoring.md).

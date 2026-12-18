@@ -14,11 +14,12 @@
 
 ## Tool safety
 
-- The model may call only the tool allowlist in `ai.tools.ts`.
+- The model may call only the read-only tool allowlist in `ai.tools.ts`; support ticket creation is a separate user-controlled workflow.
 - Zod validates tool arguments.
 - Tool calls are not allowed to contain arbitrary SQL or arbitrary HTTP endpoints.
 - Tool failures are normalized and never logged with credentials.
 - AI response text is treated as untrusted product/support content.
+- Conversation deletion physically removes the conversation and cascaded messages/feedback; retention expiry is not implemented.
 
 ## Safety boundaries
 

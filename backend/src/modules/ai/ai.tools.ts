@@ -5,11 +5,17 @@ import type { ApiUser } from '../../auth/requireUser.js'
 import { retrieveKnowledge } from './ai.retrieval.js'
 
 const searchProductsSchema = z.object({
-  query: z.string().trim().max(160).optional(),
+  query: z.string().trim().max(160),
   category: z.enum(['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']).optional(),
+  minPriceKes: z.number().int().nonnegative().optional(),
   maxPriceKes: z.number().int().positive().optional(),
+  inStock: z.boolean().optional(),
   limit: z.number().int().min(1).max(20).default(10),
-}).strict()
+}).strict().refine((args) => args.minPriceKes === undefined || args.maxPriceKes === undefined || args.minPriceKes <= args.maxPriceKes, {
+  message: 'Minimum price must not exceed maximum price',
+})
+
+const myOrdersSchema = z.object({ scope: z.literal('own') }).strict()
 
 const productIdsSchema = z.object({
   productIds: z.array(z.string().uuid()).min(1).max(5),
@@ -27,24 +33,16 @@ const policySchema = z.object({
   query: z.string().trim().min(2).max(200),
 }).strict()
 
-const supportSchema = z.object({
-  category: z.enum(['marketplace', 'order', 'payment', 'delivery', 'refund', 'dispute', 'account', 'other']),
-  subject: z.string().trim().min(3).max(160),
-  description: z.string().trim().min(10).max(2000),
-  orderId: z.string().uuid().optional(),
-}).strict()
-
 export const AI_TOOL_DEFINITIONS: Cohere.ToolV2[] = [
-  { type: 'function', function: { name: 'search_products', description: 'Search approved DUKASURE listings from the live PostgreSQL catalogue.', parameters: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery'] }, maxPriceKes: { type: 'integer' }, limit: { type: 'integer', minimum: 1, maximum: 20 } }, required: [] } } },
+  { type: 'function', function: { name: 'search_products', description: 'Search approved DUKASURE listings from the live PostgreSQL catalogue. Include a short query; use an empty query when filtering only by category, price, or availability.', parameters: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery'] }, minPriceKes: { type: 'integer', minimum: 0 }, maxPriceKes: { type: 'integer', minimum: 1 }, inStock: { type: 'boolean' }, limit: { type: 'integer', minimum: 1, maximum: 20 } }, required: ['query'] } } },
   { type: 'function', function: { name: 'get_product_details', description: 'Retrieve current stock, price, vendor verification, and description for one live listing.', parameters: { type: 'object', properties: { productId: { type: 'string' } }, required: ['productId'] } } },
   { type: 'function', function: { name: 'compare_products', description: 'Compare up to five real DUKASURE listings by price, stock, category, and vendor verification.', parameters: { type: 'object', properties: { productIds: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 5 } }, required: ['productIds'] } } },
   { type: 'function', function: { name: 'get_marketplace_policy', description: 'Retrieve approved DUKASURE policy and marketplace guidance.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'search_marketplace_faq', description: 'Search approved DUKASURE FAQs for buyer, payment, escrow, delivery, or account help.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
-  { type: 'function', function: { name: 'get_my_orders', description: 'Retrieve only the authenticated buyer own orders. Requires authentication.', parameters: { type: 'object', properties: {}, required: [] } } },
+  { type: 'function', function: { name: 'get_my_orders', description: 'Retrieve only the authenticated buyer own orders. Requires authentication. Set scope to own.', parameters: { type: 'object', properties: { scope: { type: 'string', enum: ['own'] } }, required: ['scope'] } } },
   { type: 'function', function: { name: 'get_order_status', description: 'Retrieve one authorized buyer own order status.', parameters: { type: 'object', properties: { orderId: { type: 'string' } }, required: ['orderId'] } } },
   { type: 'function', function: { name: 'get_payment_status', description: 'Retrieve the latest real payment status for an authorized buyer own order.', parameters: { type: 'object', properties: { orderId: { type: 'string' } }, required: ['orderId'] } } },
   { type: 'function', function: { name: 'get_delivery_status', description: 'Retrieve authorized delivery and escrow status for an buyer own order.', parameters: { type: 'object', properties: { orderId: { type: 'string' } }, required: ['orderId'] } } },
-  { type: 'function', function: { name: 'create_support_ticket', description: 'Create a DUKASURE human-support ticket with a clear validated request.', parameters: { type: 'object', properties: { category: { type: 'string', enum: ['marketplace', 'order', 'payment', 'delivery', 'refund', 'dispute', 'account', 'other'] }, subject: { type: 'string' }, description: { type: 'string' }, orderId: { type: 'string' } }, required: ['category', 'subject', 'description'] } } },
 ]
 
 function parseToolArgs<T>(name: string, raw: string, schema: z.ZodType<T>): T {
@@ -59,7 +57,7 @@ function parseToolArgs<T>(name: string, raw: string, schema: z.ZodType<T>): T {
   return result.data
 }
 
-export async function executeAiTool(name: string, rawArguments: string, user: ApiUser | undefined, conversationId?: string) {
+export async function executeAiTool(name: string, rawArguments: string, user: ApiUser | undefined) {
   switch (name) {
     case 'search_products': {
       const args = parseToolArgs(name, rawArguments, searchProductsSchema)
@@ -71,14 +69,20 @@ export async function executeAiTool(name: string, rawArguments: string, user: Ap
          FROM products p JOIN vendors v ON v.id = p.vendor_id
          WHERE p.status = 'approved' AND v.status = 'verified'
            AND ($1::text IS NULL OR p.category = $1)
-           AND ($2::integer IS NULL OR p.price_kes <= $2)
-           AND ($3::text IS NULL OR (
+           AND ($2::integer IS NULL OR p.price_kes >= $2)
+           AND ($3::integer IS NULL OR p.price_kes <= $3)
+           AND ($4::boolean IS NULL OR ($4 AND p.stock > 0) OR (NOT $4 AND p.stock = 0))
+           AND ($5::text IS NULL OR (
              to_tsvector('english', coalesce(p.name::text, '') || ' ' || coalesce(p.description::text, ''))
-             @@ plainto_tsquery('english', $3)
-             OR p.name::text ILIKE '%' || $3 || '%'
+             @@ plainto_tsquery('english', $5)
+             OR p.name::text ILIKE '%' || $5 || '%'
            ))
-         ORDER BY p.created_at DESC LIMIT $4`,
-        [args.category ?? null, args.maxPriceKes ?? null, args.query ?? null, args.limit],
+         ORDER BY CASE WHEN $5::text IS NOT NULL AND $5 <> ''
+                      THEN ts_rank(to_tsvector('english', coalesce(p.name::text, '') || ' ' || coalesce(p.description::text, '')), plainto_tsquery('english', $5))
+                      ELSE 0 END DESC,
+                  p.created_at DESC
+         LIMIT $6`,
+        [args.category ?? null, args.minPriceKes ?? null, args.maxPriceKes ?? null, args.inStock ?? null, args.query || null, args.limit],
       )
       return { products: result.rows }
     }
@@ -116,6 +120,7 @@ export async function executeAiTool(name: string, rawArguments: string, user: Ap
       return { references: rows.map(({ slug, title, source }) => ({ slug, title, source })), passages: rows }
     }
     case 'get_my_orders': {
+      parseToolArgs(name, rawArguments, myOrdersSchema)
       if (!user || user.role !== 'buyer') return { authorized: false, message: 'Sign in with a buyer account to view your own orders.' }
       const result = await pool.query(
         `SELECT id, amount_kes AS "amountKes", delivery_kes AS "deliveryKes",
@@ -149,21 +154,6 @@ export async function executeAiTool(name: string, rawArguments: string, user: Ap
         return { authorized: true, order: order.rows[0], payment: payment.rows[0] ?? null }
       }
       return { authorized: true, order: order.rows[0] }
-    }
-    case 'create_support_ticket': {
-      if (!user) return { authorized: false, message: 'Sign in or provide a support request through the public escalation form.' }
-      const args = parseToolArgs(name, rawArguments, supportSchema)
-      if (args.orderId) {
-        const owned = await pool.query('SELECT 1 FROM orders WHERE id = $1 AND buyer_id = $2', [args.orderId, user.id])
-        if (!owned.rowCount) throw new Error('The supplied order is not associated with your account')
-      }
-      const result = await pool.query(
-        `INSERT INTO ai_support_tickets (user_id, conversation_id, category, subject, description, order_id)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, status, created_at AS "createdAt"`,
-        [user.id, conversationId ?? null, args.category, args.subject, args.description, args.orderId ?? null],
-      )
-      return { ticket: result.rows[0] }
     }
     default:
       throw new Error(`Tool ${name} is not allowlisted`)

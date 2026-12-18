@@ -110,7 +110,6 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
       result = await createAiChat({
         message: parsed.data.message,
         user: req.user,
-        conversationId,
         history,
         context: parsed.data.context,
       })
@@ -206,11 +205,18 @@ aiRouter.delete('/conversations/:id', optionalRequireUser, async (req, res, next
   }
   const guestId = guestSessionId(req)
   try {
-    if (!(await ownsConversation(id.data, req.user?.id, guestId))) {
+    const removed = await pool.query(
+      `DELETE FROM ai_conversations
+       WHERE id = $1 AND status <> 'deleted'
+         AND (($2::uuid IS NOT NULL AND user_id = $2)
+           OR ($3::text IS NOT NULL AND guest_session_id = $3))
+       RETURNING id`,
+      [id.data, req.user?.id ?? null, guestId],
+    )
+    if (!removed.rowCount) {
       res.status(404).json({ error: 'Conversation not found' })
       return
     }
-    await pool.query(`UPDATE ai_conversations SET status = 'deleted', updated_at = now() WHERE id = $1`, [id.data])
     res.status(204).end()
   } catch (error) {
     next(error)

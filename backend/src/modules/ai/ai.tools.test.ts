@@ -12,6 +12,21 @@ test('all advertised Cohere tools have a required argument for strict tool mode'
   }
 })
 
+test('strict tool schemas omit Cohere-unsupported constraints', () => {
+  const unsupportedKeywords = new Set(['minimum', 'maximum', 'minItems', 'maxItems'])
+  const inspectSchema = (value: unknown, path: string): void => {
+    if (!value || typeof value !== 'object') return
+    for (const [key, nestedValue] of Object.entries(value)) {
+      assert.ok(!unsupportedKeywords.has(key), `${path}.${key} is unsupported in strict tool schemas`)
+      inspectSchema(nestedValue, `${path}.${key}`)
+    }
+  }
+
+  for (const tool of AI_TOOL_DEFINITIONS) {
+    if (tool.type === 'function') inspectSchema(tool.function?.parameters, tool.function?.name ?? 'tool')
+  }
+})
+
 test('AI tool allowlist contains no order or financial mutation tools', () => {
   const names = AI_TOOL_DEFINITIONS
     .filter((tool) => tool.type === 'function')

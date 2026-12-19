@@ -23,6 +23,7 @@ import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
 import { AIAssistant } from '@/components/ai/AIAssistant'
 import { ThemePreferenceControl } from '@/components/ui/ThemePreferenceControl'
+import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -172,6 +173,7 @@ function AppFrame() {
       </div>
 
       <FloatingUtilityBar />
+      <OnboardingTour />
       {!location.pathname.startsWith('/checkout') && !location.pathname.startsWith('/sign-in') ? <button
         type="button"
         onClick={() => setCartOpen(true)}

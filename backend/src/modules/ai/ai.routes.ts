@@ -5,7 +5,7 @@ import { pool } from '../../db/pool.js'
 import { optionalRequireUser, requireRole, requireUser } from '../../auth/requireUser.js'
 import { config } from '../../config.js'
 import { chatSchema, feedbackSchema, supportSchema } from './ai.schemas.js'
-import { MAX_AI_CONTEXT_MESSAGES } from './ai.guardrails.js'
+import { MAX_AI_CONTEXT_MESSAGES, sanitizeAiMessageForStorage } from './ai.guardrails.js'
 import { createAiChat } from './ai.service.js'
 
 export const aiRouter = Router()
@@ -49,7 +49,12 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
     res.status(400).json({ error: 'A signed-in account or guest session is required' })
     return
   }
+  if (req.user?.role === 'operations') {
+    res.status(403).json({ error: 'DUKASURE AI is not enabled for operations accounts' })
+    return
+  }
 
+  const storedMessage = sanitizeAiMessageForStorage(parsed.data.message)
   const client = await pool.connect()
   let clientReleased = false
   try {
@@ -77,7 +82,7 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
         [
           req.user?.id ?? null,
           req.user ? null : guestId,
-          parsed.data.message.slice(0, 60),
+          storedMessage.slice(0, 60),
         ],
       )
       conversationId = created.rows[0].id
@@ -86,7 +91,10 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
     await client.query(
       `INSERT INTO ai_messages (conversation_id, role, content)
        VALUES ($1, 'user', $2)`,
-      [conversationId, parsed.data.message],
+      [
+        conversationId,
+        storedMessage,
+      ],
     )
 
     const historyResult = await client.query<{ role: 'user' | 'assistant'; content: string }>(
@@ -99,7 +107,7 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
       .filter((item) => item.role === 'user' || item.role === 'assistant')
       .slice(-MAX_AI_CONTEXT_MESSAGES)
     // The current user message was just persisted; pass it exactly once below.
-    if (history.at(-1)?.role === 'user' && history.at(-1)?.content === parsed.data.message) history.pop()
+    if (history.at(-1)?.role === 'user') history.pop()
 
     await client.query('COMMIT')
     client.release()
@@ -110,6 +118,8 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
       result = await createAiChat({
         message: parsed.data.message,
         user: req.user,
+        conversationId,
+        guestSessionId: guestId ?? undefined,
         history,
         context: parsed.data.context,
       })
@@ -155,6 +165,7 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
       message: result.message,
       products: result.products,
       orders: result.orders,
+      vendors: result.vendors,
       sourceReferences: result.sourceReferences,
       toolCalls: result.toolCalls,
     })
@@ -278,30 +289,31 @@ aiRouter.post('/conversations/:id/feedback', requireUser, async (req, res, next)
   }
 })
 
-aiRouter.post('/support/escalate', optionalRequireUser, async (req, res, next) => {
+aiRouter.post('/support/escalate', requireUser, requireRole('buyer', 'vendor'), async (req, res, next) => {
   const parsed = supportSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid support request', details: parsed.error.flatten() })
     return
   }
   try {
-    if (parsed.data.orderId && !req.user) {
-      res.status(401).json({ error: 'Sign in before linking an order to a support request' })
-      return
-    }
-    if (parsed.data.orderId && req.user) {
-      const owned = await pool.query(
-        `SELECT 1 FROM orders WHERE id = $1 AND buyer_id = $2`,
-        [parsed.data.orderId, req.user.id],
-      )
+    if (parsed.data.orderId) {
+      const owned = req.user!.role === 'buyer'
+        ? await pool.query(
+          `SELECT 1 FROM orders WHERE id = $1 AND buyer_id = $2`,
+          [parsed.data.orderId, req.user!.id],
+        )
+        : await pool.query(
+          `SELECT 1 FROM orders o JOIN vendors v ON v.id = o.vendor_id
+           WHERE o.id = $1 AND v.owner_user_id = $2`,
+          [parsed.data.orderId, req.user!.id],
+        )
       if (!owned.rowCount) {
         res.status(404).json({ error: 'Order not found in your account' })
         return
       }
     }
     if (parsed.data.conversationId) {
-      const guestId = guestSessionId(req)
-      if (!(await ownsConversation(parsed.data.conversationId, req.user?.id, guestId))) {
+      if (!(await ownsConversation(parsed.data.conversationId, req.user!.id, guestSessionId(req)))) {
         res.status(404).json({ error: 'Conversation not found' })
         return
       }
@@ -311,7 +323,7 @@ aiRouter.post('/support/escalate', optionalRequireUser, async (req, res, next) =
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id, status, created_at AS "createdAt"`,
       [
-        req.user?.id ?? null,
+        req.user!.id,
         parsed.data.conversationId ?? null,
         parsed.data.category,
         parsed.data.subject,

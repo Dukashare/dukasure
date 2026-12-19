@@ -90,7 +90,7 @@ export function BuyerHome() {
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {featuredVendors.map((vendor) => (
-            <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="rounded-card border border-line bg-surface p-4 shadow-card hover:border-primary/40">
+            <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-card border border-line bg-surface p-4 shadow-card hover:border-primary/40">
               <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
               <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
               {vendor.trustScore != null ? <div className="mt-3"><TrustScore score={vendor.trustScore} /></div> : null}
@@ -101,7 +101,7 @@ export function BuyerHome() {
 
       <section className="grid gap-4 sm:grid-cols-3">
         {categories.slice(0, 3).map((category) => (
-          <Link key={category} to={`/explore?category=${category}`} className="flex min-h-24 items-center justify-between rounded-card border border-line bg-surface p-4 hover:bg-soft">
+          <Link key={category} to={`/explore?category=${category}`} className="glass-panel flex min-h-24 items-center justify-between rounded-card border border-line bg-surface p-4 hover:bg-soft">
             <span className="font-semibold"><CategoryName category={category} /></span><ArrowRight size={18} className="text-primary" aria-hidden="true" />
           </Link>
         ))}
@@ -266,19 +266,21 @@ export function ProductPage() {
                 </div>
               )}
               {selectedGrade ? <>
-                <h3 className="mt-5 font-semibold">What you get with this grade</h3>
-                <div className="mt-2 space-y-2 rounded-card border border-line bg-canvas p-3 text-sm">
-                  <p>{text(selectedGrade.conditionDetails)}</p>
-                  {selectedGrade.includedItems.length ? <p><span className="font-medium">Included:</span> {selectedGrade.includedItems.join(', ')}</p> : null}
-                  {(selectedGrade.warrantyDetails.en || selectedGrade.warrantyDetails.sw) ? <p><span className="font-medium">Warranty:</span> {text(selectedGrade.warrantyDetails)}</p> : null}
-                  {(selectedGrade.returnConditions.en || selectedGrade.returnConditions.sw) ? <p><span className="font-medium">Returns:</span> {text(selectedGrade.returnConditions)}</p> : null}
-                </div>
+                <details className="mt-4 rounded-card border border-line bg-canvas p-3 text-sm">
+                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold marker:text-primary">What you get with this grade</summary>
+                  <div className="space-y-2 pb-1 text-muted">
+                    <p>{text(selectedGrade.conditionDetails)}</p>
+                    {selectedGrade.includedItems.length ? <p><span className="font-medium text-ink">Included:</span> {selectedGrade.includedItems.join(', ')}</p> : null}
+                    {(selectedGrade.warrantyDetails.en || selectedGrade.warrantyDetails.sw) ? <p><span className="font-medium text-ink">Warranty:</span> {text(selectedGrade.warrantyDetails)}</p> : null}
+                    {(selectedGrade.returnConditions.en || selectedGrade.returnConditions.sw) ? <p><span className="font-medium text-ink">Returns:</span> {text(selectedGrade.returnConditions)}</p> : null}
+                  </div>
+                </details>
                 {selectedGrade.images.length ? <div className="mt-3 flex gap-2 overflow-x-auto">{selectedGrade.images.map((image) => <img key={image} src={image} alt={`${selectedGrade.name} condition`} className="h-20 w-20 rounded-control object-cover" />)}</div> : null}
                 <div className="mt-3"><VariantMOQSelector stock={Math.min(selectedGrade.stock, 100)} moq={selectedGrade.minimumOrderQuantity} quantity={gradeQuantity} unitKes={selectedGrade.priceKes} onQuantityChange={setGradeQuantity} /></div>
               </> : null}
             </section>
           ) : <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-warning' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>}
-          <Link to={`/vendors/${vendor.id}`} className="mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
+          <Link to={`/vendors/${vendor.id}`} className="glass-panel mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
             <span className="text-xs text-muted">{t('vendor')}</span>
             <span className="mt-1 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
             {vendor.city ? <span className="mt-1 block text-sm text-muted">{vendor.city}</span> : null}
@@ -505,7 +507,7 @@ export function OrdersPage() {
         const product = products.find((item) => item.id === order.lines[0]?.productId)
         const vendor = product ? vendorProfiles[product.vendorId] : undefined
         return (
-          <Link key={order.id} to={`/orders/${order.id}`} className="flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card hover:border-primary/40 sm:gap-4 sm:p-4">
+          <Link key={order.id} to={`/orders/${order.id}`} className="glass-panel flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card hover:border-primary/40 sm:gap-4 sm:p-4">
             {product ? <div className="w-16 shrink-0 overflow-hidden rounded-control"><ProductImage src={product.image} alt="" /></div> : null}
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{order.id}</span><OrderStatus status={order.status} /></div><p className="mt-1 truncate text-sm text-muted">{vendor?.name ?? t('vendor')} · {date(order.createdAt)}</p><p className="mt-1 font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</p></div>
             <ArrowRight size={18} className="shrink-0 text-primary" aria-hidden="true" />
@@ -820,7 +822,7 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="sign-in-title" className="my-auto w-full max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="sign-in-title" className="glass-panel my-auto w-full max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h1 id="sign-in-title" className="font-display text-2xl font-bold">{t('signIn')}</h1>

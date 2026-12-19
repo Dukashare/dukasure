@@ -27,7 +27,7 @@ export function PageTitle({
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-card border border-line bg-surface p-4 shadow-card sm:p-5', className)}>{children}</section>
+  return <section className={cn('glass-panel rounded-card border border-line bg-surface p-4 shadow-card sm:p-5', className)}>{children}</section>
 }
 
 export function StatCard({ label, value, detail, icon: Icon }: {

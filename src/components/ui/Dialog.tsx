@@ -29,7 +29,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby="dialog-title"
-      className="w-[min(100%-2.5rem,400px)] rounded-card border border-line bg-canvas p-5 text-ink shadow-card backdrop:bg-overlay/40"
+      className="glass-panel w-[min(100%-2.5rem,400px)] rounded-card border border-line bg-canvas p-5 text-ink shadow-card backdrop:bg-overlay/40"
       onClick={(event) => {
         if (event.target === ref.current) onClose()
       }}

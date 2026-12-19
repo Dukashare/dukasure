@@ -3,6 +3,7 @@ import { Bot, CircleHelp, LoaderCircle, Send, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '@/lib/api'
 import { useAuth } from '@/store/AuthState'
+import { useLocaleText } from '@/store/AppState'
 import { formatKes } from '@/lib/format'
 
 type ChatMessage = {
@@ -11,16 +12,34 @@ type ChatMessage = {
   content: string
   products?: AiProduct[]
   orders?: AiOrder[]
+  vendors?: AiVendor[]
+  sourceReferences?: Array<{ slug: string; title: string; source: string }>
 }
 
 type AiProduct = {
   id: string
   name: { en: string; sw: string }
-  priceKes: number
+  priceKes?: number | null
   stock: number
-  imageUrl: string | null
-  vendorName: string
-  vendorStatus: string
+  imageUrl?: string | null
+  vendorName?: string
+  vendorStatus?: string
+  status?: string
+  qualityGrades?: Array<{
+    code: string
+    name: string
+    priceKes: number
+    stock: number
+    minimumOrderQuantity: number
+  }>
+}
+
+type AiVendor = {
+  id: string
+  displayName: string
+  city: string
+  status: string
+  approvedListingCount?: number
 }
 
 type AiOrder = {
@@ -29,6 +48,7 @@ type AiOrder = {
   orderStatus: string
   paymentStatus: string
   escrowStatus: string
+  deliveryConfirmedAt?: string | null
 }
 
 type ChatResponse = {
@@ -36,6 +56,7 @@ type ChatResponse = {
   message: string
   products: AiProduct[]
   orders: AiOrder[]
+  vendors: AiVendor[]
   sourceReferences: Array<{ slug: string; title: string; source: string }>
 }
 
@@ -48,7 +69,8 @@ function getGuestId() {
 }
 
 export function AIAssistant() {
-  const { user } = useAuth()
+  const { user, role, loading: authLoading } = useAuth()
+  const text = useLocaleText()
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -57,6 +79,12 @@ export function AIAssistant() {
   const [error, setError] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  const suggestedPrompts = role === 'vendor'
+    ? ['Check my listings', 'How do I manage inventory?', 'Check my vendor orders', 'Explain vendor verification', 'Help me contact support']
+    : role === 'buyer'
+      ? ['Find products for me', 'Compare products', 'Check my orders', 'Help with an M-Pesa payment', 'Explain how escrow works', 'Help me contact support']
+      : ['Find products for me', 'Compare products', 'Explain how M-Pesa checkout works', 'Explain how escrow works', 'Help me contact support']
 
   useEffect(() => {
     if (!open || historyLoaded || !conversationId) return
@@ -92,6 +120,8 @@ export function AIAssistant() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, loading])
 
+  if ((user && authLoading) || role === 'operations') return null
+
   async function sendMessage(event?: FormEvent, preset?: string) {
     event?.preventDefault()
     const text = (preset ?? input).trim()
@@ -117,6 +147,8 @@ export function AIAssistant() {
         content: response.message,
         products: response.products,
         orders: response.orders,
+        vendors: response.vendors,
+        sourceReferences: response.sourceReferences,
       }])
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not reach DUKASURE AI.')
@@ -178,13 +210,13 @@ export function AIAssistant() {
         <section
           role="dialog"
           aria-label="DUKASURE AI assistant"
-          className="fixed inset-0 z-50 flex flex-col bg-surface sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[620px] sm:max-h-[calc(100dvh-7rem)] sm:w-[390px] sm:rounded-card sm:border sm:border-line sm:shadow-2xl"
+          className="glass-panel glass-panel-mobile-solid fixed inset-0 z-50 flex flex-col bg-surface sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[620px] sm:max-h-[calc(100dvh-7rem)] sm:w-[390px] sm:rounded-card sm:border sm:border-line sm:shadow-2xl"
         >
           <header className="flex min-h-16 items-center gap-3 border-b border-line px-4">
             <div className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand"><Bot size={20} /></div>
             <div className="min-w-0 flex-1">
               <h2 className="font-display font-bold">DUKASURE AI</h2>
-              <p className="truncate text-xs text-muted">Marketplace assistant</p>
+              <p className="truncate text-xs text-muted">Your marketplace assistant</p>
             </div>
             {messages.length ? <button type="button" onClick={() => void clearConversation()} className="grid h-10 w-10 place-items-center rounded-control text-muted hover:bg-soft" aria-label="Clear conversation"><Trash2 size={17} /></button> : null}
             <button type="button" onClick={() => setOpen(false)} className="grid h-10 w-10 place-items-center rounded-control text-muted hover:bg-soft" aria-label="Close assistant"><X size={20} /></button>
@@ -198,7 +230,7 @@ export function AIAssistant() {
                   <p className="mt-1 text-sm leading-5 text-muted">Ask about real DUKASURE listings, your own orders, M-PESA status, or escrow.</p>
                 </div>
                 <div className="mt-4 grid gap-2">
-                  {['Find headphones under KES 5000', 'How does escrow work?', 'How do I confirm delivery?', 'How do I get help with an order?'].map((prompt) => (
+                  {suggestedPrompts.map((prompt) => (
                     <button key={prompt} type="button" onClick={() => void sendMessage(undefined, prompt)} className="min-h-11 rounded-control border border-line bg-surface px-3 text-left text-sm font-medium hover:border-primary/40">{prompt}</button>
                   ))}
                 </div>
@@ -217,19 +249,49 @@ export function AIAssistant() {
                           <Link key={product.id} to={`/products/${product.id}`} className="flex gap-3 rounded-control border border-line bg-surface p-2 text-ink">
                             {product.imageUrl ? <img src={product.imageUrl} alt="" className="h-14 w-14 rounded-control object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-control bg-soft"><Bot size={18} /></div>}
                             <span className="min-w-0 flex-1">
-                              <span className="block line-clamp-2 font-semibold">{product.name.en}</span>
-                              <span className="mt-1 block text-xs text-primary">{formatKes(product.priceKes)} · {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}</span>
+                              <span className="block line-clamp-2 font-semibold">{text(product.name)}</span>
+                              <span className="mt-1 block text-xs text-primary">
+                                {product.qualityGrades?.length
+                                  ? `From ${formatKes(Math.min(...product.qualityGrades.map((grade) => grade.priceKes)))} · ${product.qualityGrades.reduce((sum, grade) => sum + grade.stock, 0)} across grades`
+                                  : `${product.priceKes == null ? 'Price unavailable' : formatKes(product.priceKes)} · ${product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}`}
+                              </span>
+                              {product.qualityGrades?.length ? (
+                                <span className="mt-1 block text-xs text-muted">
+                                  {product.qualityGrades.slice(0, 3).map((grade) => `${grade.name}: ${formatKes(grade.priceKes)}, stock ${grade.stock}, MOQ ${grade.minimumOrderQuantity}`).join(' · ')}
+                                </span>
+                              ) : null}
+                              {product.status ? <span className="mt-1 block text-xs text-muted">Listing status: {product.status}</span> : null}
                             </span>
                           </Link>
                         ))}
                       </div>
+                    ) : null}
+                    {message.vendors?.length ? (
+                      <div className="mt-3 grid gap-2">
+                        {message.vendors.slice(0, 5).map((vendor) => {
+                          const contents = (
+                            <>
+                              <span className="block font-semibold">{vendor.displayName}</span>
+                              <span className="mt-1 block text-xs text-muted">{vendor.city} · {vendor.status}{vendor.approvedListingCount === undefined ? '' : ` · ${vendor.approvedListingCount} approved listings`}</span>
+                            </>
+                          )
+                          return vendor.status === 'verified'
+                            ? <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="block rounded-control border border-line bg-surface p-2 text-ink">{contents}</Link>
+                            : <div key={vendor.id} className="rounded-control border border-line bg-surface p-2 text-ink">{contents}</div>
+                        })}
+                      </div>
+                    ) : null}
+                    {message.sourceReferences?.length ? (
+                      <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
+                        DUKASURE sources: {message.sourceReferences.map((source) => source.title).join(', ')}
+                      </p>
                     ) : null}
                     {message.orders?.length ? (
                       <div className="mt-3 grid gap-2">
                         {message.orders.slice(0, 5).map((order) => (
                           <Link key={order.id} to={`/orders/${order.id}`} className="block rounded-control border border-line bg-surface p-2 text-ink">
                             <span className="font-semibold">Order {order.id.slice(0, 8)}</span>
-                            <span className="mt-1 block text-xs text-muted">{formatKes(order.amountKes)} · {order.orderStatus} · {order.paymentStatus}</span>
+                            <span className="mt-1 block text-xs text-muted">{formatKes(order.amountKes)} · {order.orderStatus} · {order.paymentStatus}{order.deliveryConfirmedAt ? ' · Delivery confirmed' : ''}</span>
                           </Link>
                         ))}
                       </div>

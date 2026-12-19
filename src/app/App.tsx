@@ -78,8 +78,8 @@ function AppFrame() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+      <header className="glass-header sticky top-0 z-30 border-b border-line">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
           <Link to="/" aria-label="DUKASURE home" className="shrink-0">
             <img src="/media/dukasure-logo.jpg" alt="DukaSure" className="h-9 w-auto sm:h-10" />
           </Link>

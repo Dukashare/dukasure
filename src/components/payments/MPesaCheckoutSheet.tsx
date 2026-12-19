@@ -5,7 +5,7 @@ import { TextField } from '@/components/ui/Field'
 import { DoodleAsset } from '@/components/doodles'
 import { formatKes, isKePhone } from '@/lib/format'
 import { ApiError } from '@/lib/api'
-import { useApp } from '@/store/AppState'
+import { useApp, useLocaleText } from '@/store/AppState'
 
 type PaymentStatus = 'idle' | 'request_sent' | 'check_phone' | 'verifying' | 'unknown' | 'confirmed' | 'failed'
 
@@ -21,6 +21,7 @@ export function MPesaCheckoutSheet({
   onClose: () => void
 }) {
   const { initiatePayment, getPaymentStatus, getCurrentPayment, refreshOrders } = useApp()
+  const localize = useLocaleText()
   const [paymentPhone, setPaymentPhone] = useState(phone)
   const [status, setStatus] = useState<PaymentStatus>('idle')
   const [error, setError] = useState('')
@@ -100,7 +101,7 @@ export function MPesaCheckoutSheet({
   const step = status === 'idle' ? 0 : status === 'request_sent' ? 1 : status === 'check_phone' ? 2 : status === 'verifying' || status === 'unknown' ? 3 : 4
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/35 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="mpesa-title">
-      <section className="paper-surface max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-card">
+      <section className="glass-panel glass-panel-mobile max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none border border-line p-5 text-ink sm:rounded-card">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">M-Pesa checkout</p>
@@ -114,6 +115,7 @@ export function MPesaCheckoutSheet({
         {status === 'idle' || status === 'failed' ? (
           <form onSubmit={submit} className="mt-5">
             <TextField id="mpesa-phone" label="M-Pesa phone number" type="tel" inputMode="tel" value={paymentPhone} onChange={(event) => setPaymentPhone(event.target.value)} />
+            <p className="mt-2 text-xs leading-5 text-muted">{localize({ en: 'DUKASURE will never ask for your M-Pesa PIN. Enter it only on your phone.', sw: 'DUKASURE haitakuomba PIN yako ya M-Pesa. Iweke kwenye simu yako pekee.' })}</p>
             {error ? <p role="alert" className="mt-3 text-sm text-alert-ink">{error}</p> : null}
             <Button type="submit" className="mt-4 w-full" disabled={!isKePhone(paymentPhone)}>
               {status === 'failed' ? 'Retry M-Pesa request' : 'Send M-Pesa prompt'}

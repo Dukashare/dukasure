@@ -105,7 +105,7 @@ INSERT INTO ai_knowledge_documents (slug, title, audience, content, source) VALU
 ('dispute-policy', 'Dispute policy', 'buyer',
  'A dispute may be opened only for an eligible order and freezes escrow. The assistant cannot resolve a dispute or independently change escrow. It can explain the case and help create support escalation.',
  'docs/ai-chatbot-knowledge.md'),
-('vendor-guide', 'Vendor guide', 'vendor',
+('vendor-guide', 'Vendor guide', 'public',
  'Only a verified vendor profile can create approved listing workflows. Listings should use accurate names, descriptions, prices, stock, and images. Vendor account actions are permission checked.',
  'docs/ai-chatbot-knowledge.md'),
 ('listing-policy', 'Product listing policy', 'public',

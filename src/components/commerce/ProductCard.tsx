@@ -37,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
       : product.stock > 0)
   const [wishlist, setWishlist] = useState(false)
   return (
-    <article className="group relative overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30">
+    <article className="glass-panel group relative overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
       <Link to={`/products/${product.id}`} aria-label={text(product.name)}>
         <ProductImage src={product.image} alt={text(product.name)} />
       </Link>
@@ -50,7 +50,7 @@ export function ProductCard({ product }: { product: Product }) {
       >
         <Heart size={18} fill={wishlist ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>
-      <div className="p-3">
+      <div className="p-4">
         <Link to={`/products/${product.id}`}><h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5">{text(product.name)}</h3></Link>
         <div className="mt-1">
           {product.gradingEnabled ? (() => {

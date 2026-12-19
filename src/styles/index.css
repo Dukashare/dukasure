@@ -199,6 +199,28 @@ html.theme-transition body :where(*) {
   backdrop-filter: blur(14px);
 }
 
+.desktop-nav-pill {
+  background: var(--glass-surface);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.shopper-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  padding-top: 4rem;
+  background: rgba(8, 11, 49, 0.28);
+  animation: fadeIn 160ms ease-out;
+}
+
+.shopper-menu-sheet {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  animation: slideUp 200ms ease-out;
+}
+
 .glass-panel {
   transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
 }

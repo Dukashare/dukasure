@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { ArrowUpRight, LogIn, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound } from 'lucide-react'
+import { LogIn, Menu, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound, X } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
 import { FirebaseAuthProvider, useAuth } from '@/store/AuthState'
 import {
@@ -68,9 +68,20 @@ function AppFrame() {
   const t = useT()
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const [cartOpen, setCartOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const location = useLocation()
   const isVendorArea = location.pathname.startsWith('/vendor')
-  const isAdminArea = location.pathname.startsWith('/admin')
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileMenuOpen(false) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [mobileMenuOpen])
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -79,43 +90,29 @@ function AppFrame() {
   return (
     <div className="min-h-dvh bg-canvas">
       <header className="glass-header sticky top-0 z-30 border-b border-line">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-1.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-2.5">
           <Link to="/" aria-label="DUKASURE home" className="shrink-0">
-            <img src="/media/dukasure-logo.jpg" alt="DukaSure" className="h-9 w-auto sm:h-10" />
+            <img src="/media/dukasure-logo.jpg" alt="DukaSure" className="h-8 w-auto sm:h-10" />
           </Link>
-          <Link to="/explore" className="ml-auto hidden h-10 max-w-md flex-1 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-sm text-muted sm:flex">
+          <nav aria-label="Main navigation" className="desktop-nav-pill mx-auto hidden items-center gap-1 rounded-full border border-line px-2 py-1.5 shadow-card lg:flex">
+            <NavItemLink item={navigation[0]} />
+            <NavItemLink item={navigation[1]} />
+            {user && role === 'buyer' ? <NavItemLink item={navigation[2]} /> : null}
+            {user && role === 'vendor' ? <Link to="/vendor" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted hover:bg-soft hover:text-ink"><Store size={17} aria-hidden="true" />Dashboard</Link> : null}
+            {user && role === 'operations' ? <Link to="/admin" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted hover:bg-soft hover:text-ink"><ShieldCheck size={17} aria-hidden="true" />Operations</Link> : null}
+            <Link to="/explore" className="ml-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand transition hover:opacity-90"><ShieldCheck size={17} aria-hidden="true" />Get Covered</Link>
+          </nav>
+          <Link to="/explore" className="ml-auto hidden h-10 max-w-md flex-1 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-sm text-muted">
             <Search size={16} aria-hidden="true" />
             {t('searchPlaceholder')}
           </Link>
-          {!isVendorArea && role === 'vendor' ? (
-            <Link to="/vendor" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-brand px-3 text-sm font-semibold text-on-brand sm:inline-flex" aria-label="Open vendor dashboard">
-              <Store size={17} aria-hidden="true" />
-              Vendor dashboard
-            </Link>
-          ) : null}
-          {!isAdminArea && role === 'operations' ? (
-            <Link to="/admin" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-brand px-3 text-sm font-semibold text-on-brand sm:inline-flex" aria-label="Open admin dashboard">
-              <ShieldCheck size={17} aria-hidden="true" />
-              Admin dashboard
-            </Link>
-          ) : null}
-          {!isVendorArea && role === 'vendor' ? (
-            <Link to="/vendor" className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-primary text-primary sm:hidden" aria-label="Open vendor dashboard">
-              <Store size={19} aria-hidden="true" />
-            </Link>
-          ) : null}
-          {!isAdminArea && role === 'operations' ? (
-            <Link to="/admin" className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-primary text-primary sm:hidden" aria-label="Open admin dashboard">
-              <ShieldCheck size={19} aria-hidden="true" />
-            </Link>
-          ) : null}
-          <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
+          <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className={`relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft ${!user ? 'hidden lg:grid' : ''}`}>
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
-          <ThemePreferenceControl />
+          <span className="hidden sm:block"><ThemePreferenceControl /></span>
           {!authLoading && !user ? (
-            <Link to="/sign-in" aria-label={t('signIn')} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:h-11 sm:border sm:border-line sm:px-3">
+            <Link to="/sign-in" aria-label={t('signIn')} className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:inline-flex sm:h-11 sm:border sm:border-line sm:px-3">
               <LogIn size={17} aria-hidden="true" />
               <span className="hidden sm:inline">{t('signIn')}</span>
             </Link>
@@ -124,21 +121,28 @@ function AppFrame() {
             aria-label={t('language')}
             value={locale}
             onChange={(event) => setLocale(event.target.value as 'en' | 'sw')}
-            className="h-10 w-12 rounded-control border border-line bg-input px-1 text-[11px] font-medium sm:h-11 sm:text-xs"
+            className="hidden h-10 w-12 rounded-control border border-line bg-input px-1 text-[11px] font-medium sm:block sm:h-11 sm:text-xs"
           >
             <option value="en">EN</option>
             <option value="sw">SW</option>
           </select>
+          {!user && !authLoading ? <button type="button" aria-expanded={mobileMenuOpen} aria-controls="shopper-menu-sheet" onClick={() => setMobileMenuOpen((open) => !open)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-ink lg:hidden" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button> : null}
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl sm:px-6">
-        <nav aria-label={t('buyer')} className="hidden items-center gap-2 px-4 py-3 sm:flex">
-          {navigation.map((item) => <NavItemLink key={item.to} item={item} />)}
-          {role === 'vendor' && !isVendorArea ? <Link to="/vendor" className="ml-1 inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-primary hover:bg-trust"><Store size={17} aria-hidden="true" />Vendor dashboard</Link> : null}
-          {role === 'operations' && !isAdminArea ? <Link to="/admin" className="ml-1 inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-primary hover:bg-trust"><ShieldCheck size={17} aria-hidden="true" />Admin dashboard</Link> : null}
-          <Link to="/cart" className="ml-auto inline-flex items-center gap-2 rounded-control px-3 py-2 text-sm font-medium text-primary hover:bg-trust">{t('cart')}<ArrowUpRight size={15} aria-hidden="true" /></Link>
+      {!authLoading && !user && mobileMenuOpen ? <div className="shopper-menu-backdrop lg:hidden" onMouseDown={(event) => { if (event.target === event.currentTarget) setMobileMenuOpen(false) }}>
+        <nav id="shopper-menu-sheet" aria-label="Shopper menu" className="shopper-menu-sheet glass-panel mx-auto w-full max-w-xl rounded-t-3xl border border-line p-5 shadow-card">
+          <div className="mb-3 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted">DUKASURE</p><h2 className="font-display text-lg font-bold">Find your next favorite</h2></div><button type="button" onClick={() => setMobileMenuOpen(false)} className="grid h-11 w-11 place-items-center rounded-full border border-line" aria-label="Close menu"><X size={20} /></button></div>
+          <div className="grid gap-2">
+            <Link to="/" className="flex min-h-12 items-center rounded-control px-3 font-medium hover:bg-soft">Home</Link>
+            <Link to="/explore" className="flex min-h-12 items-center rounded-control px-3 font-medium hover:bg-soft">Explore marketplace</Link>
+            <Link to="/explore" className="flex min-h-12 items-center gap-2 rounded-control bg-brand px-3 font-semibold text-on-brand"><ShieldCheck size={18} aria-hidden="true" />Get Covered</Link>
+            <Link to="/sign-in" className="flex min-h-12 items-center rounded-control px-3 font-medium hover:bg-soft">Sign in or create account</Link>
+          </div>
         </nav>
+      </div> : null}
+
+      <div className="mx-auto max-w-7xl sm:px-6">
         {isVendorArea ? (
           <nav aria-label="Vendor dashboard navigation" className="scroll-row mx-4 mb-2 flex gap-2 overflow-x-auto border-b border-line pb-3 sm:mx-6">
             {[
@@ -152,7 +156,7 @@ function AppFrame() {
             ))}
           </nav>
         ) : null}
-        <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-8">
+        <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:pb-8">
           {catalogError ? (
             <RetryBanner
               title={t('marketplaceUnavailable')}

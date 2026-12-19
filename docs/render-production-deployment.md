@@ -1,6 +1,6 @@
 # Render production deployment runbook
 
-The repository Blueprint is `render.yaml`. It provisions one API service and PostgreSQL; the frontend is hosted separately. Current configuration sets `preDeployCommand: npm run migrate`, `startCommand: npm start`, and `/api/v1/health`. The `start` script applies pending migrations before launching the API as a fallback if the pre-deploy step was skipped.
+The repository Blueprint is `render.yaml`. It provisions one API service and PostgreSQL; the frontend is hosted separately. Current configuration sets `preDeployCommand: npm run migrate`, `startCommand: npm start`, and `/api/v1/health`. The `start` script applies pending migrations before launching the API as a fallback if the pre-deploy step was skipped. The Vercel frontend uses the repository's `vercel.json` rewrite so React Router paths resolve to `index.html`.
 
 ## Required API environment
 

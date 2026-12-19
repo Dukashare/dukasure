@@ -114,7 +114,22 @@ aiRouter.post('/chat', aiRateLimit, optionalRequireUser, async (req, res, next) 
         context: parsed.data.context,
       })
     } catch (error) {
-      console.error('DUKASURE AI provider request failed')
+      const errorName = error instanceof Error ? error.name : 'UnknownError'
+      const reason = error instanceof Error && error.message === 'Cohere is not configured'
+        ? 'not_configured'
+        : 'provider_failure'
+      const statusCandidate = typeof error === 'object' && error !== null
+        ? ('statusCode' in error ? error.statusCode : 'status' in error ? error.status : undefined)
+        : undefined
+      const statusCode = typeof statusCandidate === 'number' && Number.isInteger(statusCandidate)
+        ? statusCandidate
+        : undefined
+      console.error(JSON.stringify({
+        event: 'ai_provider_request_failed',
+        errorName,
+        reason,
+        ...(statusCode === undefined ? {} : { statusCode }),
+      }))
       res.status(503).json({ error: 'DUKASURE AI is temporarily unavailable. Your message is saved; please retry shortly or contact support.' })
       return
     }

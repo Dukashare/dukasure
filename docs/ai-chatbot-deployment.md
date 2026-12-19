@@ -26,3 +26,7 @@ After deployment:
 3. Verify public product search.
 4. Verify another buyer cannot access an order through AI tools.
 5. Verify `/api/v1/ai/health` for an operations account.
+
+## 503 troubleshooting
+
+The chat route returns `503` when Cohere is not configured or a provider request fails. Check Render logs for `ai_provider_request_failed`: `reason: "not_configured"` means `COHERE_API_KEY` is absent; a `statusCode` points to a provider response to investigate, such as key or model access. The log deliberately excludes prompts, provider response bodies, and credentials. `/api/v1/ai/health` also reports whether the key is configured and which models are selected, and requires an operations account.

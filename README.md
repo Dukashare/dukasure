@@ -31,7 +31,7 @@ The root `render.yaml` defines an API web service and a private Render PostgreSQ
 
 1. Connect this repository to Render and create a Blueprint from `render.yaml`.
 2. Provide `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `WEB_ORIGIN`, and `COHERE_API_KEY` when prompted. Keep credentials only in Render's secret environment variables; never commit them.
-3. Set `VITE_API_BASE_URL` to the deployed API origin in the frontend hosting provider's build environment.
+3. Set `VITE_API_BASE_URL` to the deployed API origin in the frontend hosting provider's build environment. The repository's `vercel.json` configures the SPA rewrite required for direct React Router URLs such as `/explore`; configure an equivalent history fallback if using another static host.
 4. Optionally set `COHERE_CHAT_MODEL`, `COHERE_EMBED_MODEL`, `AI_MAX_TOKENS`, `AI_TEMPERATURE`, and `AI_RATE_LIMIT`; defaults are documented in `docs/ai-chatbot-deployment.md`.
 
 The database connection is injected through Render's private connection string. For local development, copy `backend/.env.example` to `backend/.env`, set `DATABASE_URL` and `FIREBASE_PROJECT_ID`, and provide either Google Application Default Credentials or `FIREBASE_SERVICE_ACCOUNT_JSON`. Run `npm run db:migrate` before `npm run api:dev`.

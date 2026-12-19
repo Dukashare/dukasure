@@ -76,6 +76,110 @@ function VendorProfileRequired() {
   )
 }
 
+type GradeDraft = {
+  code: string
+  name: string
+  description: { en: string; sw: string }
+  priceKes: string
+  stock: string
+  minimumOrderQuantity: string
+  conditionDetails: { en: string; sw: string }
+  includedItems: string
+  warrantyDetails: { en: string; sw: string }
+  returnConditions: { en: string; sw: string }
+  images: string
+  evidenceReference: string
+}
+
+function emptyGrade(): GradeDraft {
+  return { code: '', name: '', description: { en: '', sw: '' }, priceKes: '', stock: '0', minimumOrderQuantity: '1', conditionDetails: { en: '', sw: '' }, includedItems: '', warrantyDetails: { en: '', sw: '' }, returnConditions: { en: '', sw: '' }, images: '', evidenceReference: '' }
+}
+
+function ProductGradeEditor({ product, onSaved }: { product: any; onSaved: () => void }) {
+  const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [enabled, setEnabled] = useState(Boolean(product.gradingEnabled))
+  const [grades, setGrades] = useState<GradeDraft[]>(() => (product.qualityGrades ?? []).filter((grade: any) => grade.status !== 'archived').map((grade: any) => ({
+    code: grade.code, name: grade.name, description: grade.description,
+    priceKes: String(grade.priceKes), stock: String(grade.stock),
+    minimumOrderQuantity: String(grade.minimumOrderQuantity), conditionDetails: grade.conditionDetails,
+    includedItems: grade.includedItems.join(', '), warrantyDetails: grade.warrantyDetails,
+    returnConditions: grade.returnConditions, images: (grade.images ?? []).join(', '), evidenceReference: grade.evidenceReference ?? '',
+  })))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  function changeGrade(index: number, update: Partial<GradeDraft>) {
+    setGrades((current) => current.map((grade, i) => {
+      if (i !== index) return grade
+      const next = { ...grade, ...update }
+      if (update.name !== undefined && !grade.code) next.code = update.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+      return next
+    }))
+  }
+
+  async function save() {
+    if (!user) return setError('Sign in again to manage quality grades.')
+    if (enabled && !grades.length) return setError('Add at least one grade before enabling quality grading.')
+    const payload = grades.map((grade) => ({
+      code: grade.code, name: grade.name.trim(), description: grade.description,
+      priceKes: Number(grade.priceKes), stock: Number(grade.stock),
+      minimumOrderQuantity: Number(grade.minimumOrderQuantity), conditionDetails: grade.conditionDetails,
+      includedItems: grade.includedItems.split(',').map((item) => item.trim()).filter(Boolean),
+      warrantyDetails: grade.warrantyDetails, returnConditions: grade.returnConditions,
+      images: grade.images.split(',').map((item) => item.trim()).filter(Boolean),
+      ...(grade.evidenceReference.trim() ? { evidenceReference: grade.evidenceReference.trim() } : {}),
+    }))
+    if (payload.some((grade) => !grade.name || !grade.code || !Number.isInteger(grade.priceKes) || grade.priceKes < 1 || !Number.isInteger(grade.stock) || grade.stock < 0 || !Number.isInteger(grade.minimumOrderQuantity) || grade.minimumOrderQuantity < 1)) {
+      return setError('Each grade needs a name, unique code, valid KES price, stock, and minimum quantity.')
+    }
+    setSaving(true)
+    setError('')
+    setMessage('')
+    try {
+      await apiRequest(`/vendors/products/${product.id}/grades`, { method: 'PUT', body: JSON.stringify({ enabled, grades: payload }) }, user)
+      setMessage('Saved. Grade definitions are hidden from buyers until operations approval.')
+      onSaved()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save quality grades.')
+    } finally { setSaving(false) }
+  }
+
+  return <div className="mt-4 w-full border-t border-line pt-4">
+    <button type="button" onClick={() => setOpen((value) => !value)} className="min-h-10 text-sm font-semibold text-primary underline">{open ? 'Close grade settings' : `${product.gradingEnabled ? 'Manage' : 'Add'} quality grades`}</button>
+    {open ? <div className="mt-3 space-y-4">
+      <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} className="h-4 w-4 accent-primary" />Enable quality grading for this product</label>
+      {grades.map((grade, index) => <div key={`${product.id}-${index}`} className="rounded-card border border-line bg-canvas p-3">
+        <div className="flex items-center justify-between"><h3 className="font-semibold">Grade option {index + 1}</h3><button type="button" onClick={() => setGrades((current) => current.filter((_, i) => i !== index))} className="min-h-10 px-2 text-sm text-alert-ink">Remove</button></div>
+        {product.qualityGrades?.[index]?.status ? <p className="mt-1 text-xs text-muted">Review status: {product.qualityGrades[index].status}{product.qualityGrades[index].moderationNote ? ` · ${product.qualityGrades[index].moderationNote}` : ''}</p> : null}
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <TextField id={`grade-name-${product.id}-${index}`} label="Grade name" value={grade.name} onChange={(event) => changeGrade(index, { name: event.target.value })} required />
+          <TextField id={`grade-code-${product.id}-${index}`} label="Grade code" value={grade.code} onChange={(event) => changeGrade(index, { code: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '-') })} required />
+          <TextField id={`grade-price-${product.id}-${index}`} type="number" min="1" label="Price (KES)" value={grade.priceKes} onChange={(event) => changeGrade(index, { priceKes: event.target.value })} required />
+          <TextField id={`grade-stock-${product.id}-${index}`} type="number" min="0" label="Available stock" value={grade.stock} onChange={(event) => changeGrade(index, { stock: event.target.value })} required />
+          <TextField id={`grade-moq-${product.id}-${index}`} type="number" min="1" label="Minimum order quantity" value={grade.minimumOrderQuantity} onChange={(event) => changeGrade(index, { minimumOrderQuantity: event.target.value })} required />
+          <TextField id={`grade-images-${product.id}-${index}`} label="Image URLs (comma separated)" value={grade.images} onChange={(event) => changeGrade(index, { images: event.target.value })} />
+          <TextField id={`grade-evidence-${product.id}-${index}`} label="Evidence reference URL (for authenticity claims)" value={grade.evidenceReference} onChange={(event) => changeGrade(index, { evidenceReference: event.target.value })} />
+          <TextField id={`grade-description-en-${product.id}-${index}`} label="Description (English)" value={grade.description.en} onChange={(event) => changeGrade(index, { description: { ...grade.description, en: event.target.value } })} />
+          <TextField id={`grade-description-sw-${product.id}-${index}`} label="Description (Kiswahili)" value={grade.description.sw} onChange={(event) => changeGrade(index, { description: { ...grade.description, sw: event.target.value } })} />
+          <TextField id={`grade-condition-en-${product.id}-${index}`} label="Condition / quality (English)" value={grade.conditionDetails.en} onChange={(event) => changeGrade(index, { conditionDetails: { ...grade.conditionDetails, en: event.target.value } })} />
+          <TextField id={`grade-condition-sw-${product.id}-${index}`} label="Condition / quality (Kiswahili)" value={grade.conditionDetails.sw} onChange={(event) => changeGrade(index, { conditionDetails: { ...grade.conditionDetails, sw: event.target.value } })} />
+          <TextField id={`grade-includes-${product.id}-${index}`} label="Included items (comma separated)" value={grade.includedItems} onChange={(event) => changeGrade(index, { includedItems: event.target.value })} />
+          <TextField id={`grade-warranty-en-${product.id}-${index}`} label="Warranty (English)" value={grade.warrantyDetails.en} onChange={(event) => changeGrade(index, { warrantyDetails: { ...grade.warrantyDetails, en: event.target.value } })} />
+          <TextField id={`grade-warranty-sw-${product.id}-${index}`} label="Warranty (Kiswahili)" value={grade.warrantyDetails.sw} onChange={(event) => changeGrade(index, { warrantyDetails: { ...grade.warrantyDetails, sw: event.target.value } })} />
+          <TextField id={`grade-returns-en-${product.id}-${index}`} label="Return conditions (English)" value={grade.returnConditions.en} onChange={(event) => changeGrade(index, { returnConditions: { ...grade.returnConditions, en: event.target.value } })} />
+          <TextField id={`grade-returns-sw-${product.id}-${index}`} label="Return conditions (Kiswahili)" value={grade.returnConditions.sw} onChange={(event) => changeGrade(index, { returnConditions: { ...grade.returnConditions, sw: event.target.value } })} />
+        </div>
+      </div>)}
+      <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setGrades((current) => [...current, emptyGrade()])} disabled={grades.length >= 8}>Add grade option</Button><Button onClick={() => void save()} disabled={saving}>{saving ? 'Saving...' : 'Save grade settings'}</Button></div>
+      {error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}
+      {message ? <p role="status" className="text-sm text-primary">{message}</p> : null}
+      <p className="text-xs leading-5 text-muted">Descriptions must be accurate. Counterfeit or replica listings are prohibited. Authenticity, originality, brand, and certification claims require an evidence reference and operations review before publication.</p>
+    </div> : null}
+  </div>
+}
+
 
 export function VendorOverviewPage() {
   const { profile, products, orders, earnings, loading, error, profileMissing } = useVendorApi()
@@ -176,7 +280,7 @@ const sampleImages = [
 
 export function VendorProductsPage() {
   const { user } = useAuth()
-  const { products: vendorProducts, loading, error: loadError, profileMissing } = useVendorApi()
+  const { products: vendorProducts, loading, error: loadError, profileMissing, refresh } = useVendorApi()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -226,6 +330,7 @@ export function VendorProductsPage() {
       setShowForm(false)
       setError('')
       setMessage('Listing submitted for moderation.')
+      refresh()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Failed to create product')
     } finally {
@@ -259,10 +364,13 @@ export function VendorProductsPage() {
       {loadError ? <p className="text-sm text-alert-ink">{loadError}</p> : null}
       <div className="space-y-3">
         {vendorProducts.map((product: any) => {
+          const gradePrices = (product.qualityGrades ?? []).filter((grade: any) => grade.status === 'approved' && grade.stock > 0).map((grade: any) => grade.priceKes)
+          const gradeStock = (product.qualityGrades ?? []).reduce((sum: number, grade: any) => sum + (grade.stock ?? 0), 0)
           return (
             <Panel key={product.id} className="flex flex-wrap items-center gap-4">
               <img src={product.imageUrl || '/media/basket.jpg'} alt="" className="h-16 w-16 rounded-control object-cover" />
-              <div className="min-w-0 flex-1"><h2 className="font-semibold">{product.name?.en ?? product.name}</h2><p className="mt-1 text-sm text-muted">{formatKes(product.priceKes)} · {product.status}</p><p className="mt-1 text-xs text-muted">Stock: {product.stock} · {product.category}</p></div>
+              <div className="min-w-0 flex-1"><h2 className="font-semibold">{product.name?.en ?? product.name}</h2><p className="mt-1 text-sm text-muted">{product.gradingEnabled && gradePrices.length ? `${formatKes(Math.min(...gradePrices))}–${formatKes(Math.max(...gradePrices))} across grades` : formatKes(product.priceKes)} · {product.status}</p><p className="mt-1 text-xs text-muted">Stock: {product.gradingEnabled ? gradeStock : product.stock} · {product.category}</p></div>
+              <ProductGradeEditor product={product} onSaved={refresh} />
             </Panel>
           )
         })}

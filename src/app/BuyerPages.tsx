@@ -17,6 +17,7 @@ import type { MessageKey } from '@/locales'
 import { PageTitle, Panel, StatePill, useDateFormatter } from '@/app/shared'
 import { MPesaCheckoutSheet } from '@/components/payments/MPesaCheckoutSheet'
 import { OrderParcelTracker } from '@/components/orders/OrderParcelTracker'
+import { VariantMOQSelector } from '@/components/commerce/VariantMOQSelector'
 
 const categories: CategoryId[] = ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']
 
@@ -120,19 +121,32 @@ export function ExplorePage() {
   const [verifiedOnly, setVerifiedOnly] = useState(true)
   const [sort, setSort] = useState('relevance')
   const [maxPrice, setMaxPrice] = useState('')
+  const [gradeFilter, setGradeFilter] = useState('')
   const filtered = products.filter((product) => {
     const vendor = vendorProfiles[product.vendorId]
     if (!isProductAvailable(product, listings, vendors)) return false
     const needle = query.trim().toLocaleLowerCase()
     const matchesText = !needle || `${text(product.name)} ${text(product.description)} ${vendor?.name ?? ''}`.toLocaleLowerCase().includes(needle)
+    const availableGrades = (product.qualityGrades ?? []).filter((grade) => grade.stock > 0)
+    const matchingGrades = availableGrades.filter((grade) =>
+      (!gradeFilter || grade.name.toLocaleLowerCase() === gradeFilter.toLocaleLowerCase())
+      && (!maxPrice || grade.priceKes <= Number(maxPrice)))
     return matchesText
       && (!category || product.category === category)
       && (!verifiedOnly || vendors[product.vendorId]?.status === 'verified')
-      && (!maxPrice || product.priceKes <= Number(maxPrice))
+      && (product.gradingEnabled
+        ? matchingGrades.length > 0
+        : (!gradeFilter && (!maxPrice || product.priceKes <= Number(maxPrice))))
   })
+  function pricesForSort(product: Product) {
+    if (!product.gradingEnabled) return [product.priceKes]
+    return (product.qualityGrades ?? []).filter((grade) => grade.stock > 0
+      && (!gradeFilter || grade.name.toLocaleLowerCase() === gradeFilter.toLocaleLowerCase())
+      && (!maxPrice || grade.priceKes <= Number(maxPrice))).map((grade) => grade.priceKes)
+  }
   const sorted = useMemo(() => [...filtered].sort((a, b) => {
-    if (sort === 'price-low') return a.priceKes - b.priceKes
-    if (sort === 'price-high') return b.priceKes - a.priceKes
+    if (sort === 'price-low') return Math.min(...pricesForSort(a)) - Math.min(...pricesForSort(b))
+    if (sort === 'price-high') return Math.max(...pricesForSort(b)) - Math.max(...pricesForSort(a))
     if (sort === 'newest') return products.indexOf(b) - products.indexOf(a)
     return Number(b.popular) - Number(a.popular)
   }), [filtered, products, sort])
@@ -159,11 +173,12 @@ export function ExplorePage() {
         ))}
       </div>
       <Panel className="mb-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <TextField id="explore-search" label={t('searchPrompt')} placeholder={t('searchPlaceholder')} value={query} onChange={(event) => setQuery(event.target.value)} />
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('category')}</span><select value={category} onChange={(event) => setCategory(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">{t('allCategories')}</option>{categories.map((item) => <option key={item} value={item}>{text({ en: item === 'home' ? 'Home' : item[0].toUpperCase() + item.slice(1), sw: item === 'home' ? 'Nyumba' : item })}</option>)}</select></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('maxPrice')}</span><input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={t('anyPrice')} className="h-[52px] w-full rounded-control border border-line bg-surface px-4" /></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('sortBy')}</span><select value={sort} onChange={(event) => setSort(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="relevance">{t('relevance')}</option><option value="newest">{t('newest')}</option><option value="price-low">{t('priceLowToHigh')}</option><option value="price-high">{t('priceHighToLow')}</option></select></label>
+          <label className="block"><span className="mb-2 block text-sm font-medium">Quality grade</span><select value={gradeFilter} onChange={(event) => setGradeFilter(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">All grades</option>{[...new Set(products.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.stock > 0).map((grade) => grade.name)))].map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
         </div>
         <label className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('verifiedOnly')}</label>
       </Panel>
@@ -181,7 +196,15 @@ export function ProductPage() {
   const date = useDateFormatter()
   const navigate = useNavigate()
   const [notice, setNotice] = useState('')
+  const [selectedGradeId, setSelectedGradeId] = useState<string>()
+  const [gradeQuantity, setGradeQuantity] = useState(1)
+  useEffect(() => { setSelectedGradeId(undefined); setGradeQuantity(1) }, [productId])
   const product = products.find((item) => item.id === productId)
+  const availableGrades = (product?.qualityGrades ?? []).filter((grade) => grade.stock > 0)
+  const selectedGrade = availableGrades.find((grade) => grade.id === selectedGradeId) ?? availableGrades[0]
+  useEffect(() => {
+    if (product?.gradingEnabled) setGradeQuantity(selectedGrade?.minimumOrderQuantity ?? 1)
+  }, [product?.id, product?.gradingEnabled, selectedGrade?.id, selectedGrade?.minimumOrderQuantity])
   if (!product) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleSearch className="text-primary mx-auto mb-3" />} />
   const currentProduct = product
   const vendor = vendorProfiles[currentProduct.vendorId]
@@ -192,10 +215,11 @@ export function ProductPage() {
     ? (currentProduct.rating * currentProduct.reviewCount + (reviews[currentProduct.id] ?? []).reduce((sum, review) => sum + review.rating, 0)) / reviewCount
     : null
   const verified = vendors[vendor.id]?.status === 'verified'
-  const available = listings[currentProduct.id]?.status === 'approved' && verified && currentProduct.stock > 0
+  const available = listings[currentProduct.id]?.status === 'approved' && verified
+    && (currentProduct.gradingEnabled ? Boolean(selectedGrade?.stock) : currentProduct.stock > 0)
 
   function add(buyNow: boolean) {
-    const result = addToCart(currentProduct.id)
+    const result = addToCart(currentProduct.id, selectedGrade?.id, currentProduct.gradingEnabled ? gradeQuantity : 1)
     if (result === 'added') {
       setNotice(t('added'))
       if (buyNow) navigate('/cart')
@@ -205,6 +229,8 @@ export function ProductPage() {
       setNotice(t('checkoutClosed'))
     } else if (result === 'listing_unavailable') {
       setNotice(t('listingUnavailable'))
+    } else if (result === 'invalid_grade') {
+      setNotice('Choose an available, approved quality grade first.')
     } else {
       setNotice(t('outOfStock'))
     }
@@ -221,10 +247,37 @@ export function ProductPage() {
             {verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}
           </div>
           <h1 className="mt-3 font-display text-2xl font-bold sm:text-3xl">{text(currentProduct.name)}</h1>
-          <div className="mt-3"><PriceBlock amount={currentProduct.priceKes} /></div>
+          <div className="mt-3"><PriceBlock amount={currentProduct.gradingEnabled ? selectedGrade?.priceKes ?? currentProduct.priceKes : currentProduct.priceKes} /></div>
           <p className="mt-3 flex items-center gap-2 text-sm text-muted"><Star size={16} className="fill-accent text-accent" aria-hidden="true" />{reviewRating ? `${reviewRating.toFixed(1)} (${reviewCount} ${t('reviews').toLocaleLowerCase()})` : t('noReviews')}</p>
           <p className="mt-4 leading-7 text-muted">{text(currentProduct.description)}</p>
-          <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-amber-800' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>
+          {currentProduct.gradingEnabled ? (
+            <section className="mt-5" aria-labelledby="quality-grade-heading">
+              <h2 id="quality-grade-heading" className="font-display text-lg font-bold">Choose quality grade</h2>
+              {!availableGrades.length ? <p role="status" className="mt-2 text-sm text-muted">No approved grade is currently available.</p> : (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {availableGrades.map((grade) => (
+                    <button key={grade.id} type="button" onClick={() => setSelectedGradeId(grade.id)} aria-pressed={selectedGrade?.id === grade.id}
+                      className={`rounded-card border p-3 text-left transition-colors ${selectedGrade?.id === grade.id ? 'border-primary bg-trust ring-1 ring-primary' : 'border-line bg-surface hover:border-primary/40'}`}>
+                      <span className="flex items-start justify-between gap-2"><strong>{grade.name}</strong><strong className="tabular-nums">{formatKes(grade.priceKes)}</strong></span>
+                      <span className="mt-1 block text-xs text-muted">{text(grade.description)}</span>
+                      <span className="mt-2 block text-xs text-muted">{grade.stock} available · minimum {grade.minimumOrderQuantity}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {selectedGrade ? <>
+                <h3 className="mt-5 font-semibold">What you get with this grade</h3>
+                <div className="mt-2 space-y-2 rounded-card border border-line bg-canvas p-3 text-sm">
+                  <p>{text(selectedGrade.conditionDetails)}</p>
+                  {selectedGrade.includedItems.length ? <p><span className="font-medium">Included:</span> {selectedGrade.includedItems.join(', ')}</p> : null}
+                  {(selectedGrade.warrantyDetails.en || selectedGrade.warrantyDetails.sw) ? <p><span className="font-medium">Warranty:</span> {text(selectedGrade.warrantyDetails)}</p> : null}
+                  {(selectedGrade.returnConditions.en || selectedGrade.returnConditions.sw) ? <p><span className="font-medium">Returns:</span> {text(selectedGrade.returnConditions)}</p> : null}
+                </div>
+                {selectedGrade.images.length ? <div className="mt-3 flex gap-2 overflow-x-auto">{selectedGrade.images.map((image) => <img key={image} src={image} alt={`${selectedGrade.name} condition`} className="h-20 w-20 rounded-control object-cover" />)}</div> : null}
+                <div className="mt-3"><VariantMOQSelector stock={Math.min(selectedGrade.stock, 100)} moq={selectedGrade.minimumOrderQuantity} quantity={gradeQuantity} unitKes={selectedGrade.priceKes} onQuantityChange={setGradeQuantity} /></div>
+              </> : null}
+            </section>
+          ) : <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-amber-800' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>}
           <Link to={`/vendors/${vendor.id}`} className="mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
             <span className="text-xs text-muted">{t('vendor')}</span>
             <span className="mt-1 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
@@ -282,27 +335,33 @@ export function CartPage() {
   const { cart, products, removeFromCart, setCartQuantity, vendors, vendorProfiles, deliveryKes } = useApp()
   const t = useT()
   const text = useLocaleText()
-  const lines = cart.map((line) => ({ ...line, product: products.find((product) => product.id === line.productId) })).filter((line) => line.product)
+  const lines = cart.map((line) => {
+    const product = products.find((item) => item.id === line.productId)
+    return { ...line, product, grade: product?.qualityGrades?.find((grade) => grade.id === line.gradeId) }
+  }).filter((line) => line.product)
   const vendor = lines[0]?.product ? vendorProfiles[lines[0].product.vendorId] : undefined
-  const subtotal = lines.reduce((sum, line) => sum + (line.product?.priceKes ?? 0) * line.quantity, 0)
+  const subtotal = lines.reduce((sum, line) => sum + (line.gradeId && !line.grade ? 0 : (line.grade?.priceKes ?? line.product?.priceKes ?? 0) * line.quantity), 0)
+  const unavailableGrade = lines.some((line) => Boolean(line.gradeId && !line.grade))
   if (!lines.length) return <EmptyState title={t('cartEmpty')} body={t('cartEmptyBody')} action={<Link to="/explore" className="inline-flex min-h-11 items-center text-primary underline">{t('browse')}</Link>} illustration={<DoodleEmptyCart className="text-primary mx-auto mb-3" />} />
   return (
     <div>
       <PageTitle title={t('cart')} description={vendor ? `Order from ${vendor.name}` : undefined} />
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-3">
-          {lines.map(({ product, quantity }) => product ? (
-            <Panel key={product.id} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
+          {lines.map(({ product, grade, gradeId, quantity }) => product ? (
+            <Panel key={`${product.id}:${gradeId ?? 'base'}`} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
               <Link to={`/products/${product.id}`} className="w-24 shrink-0 overflow-hidden rounded-control sm:w-28"><ProductImage src={product.image} alt={text(product.name)} /></Link>
               <div className="min-w-0 flex-1">
                 <Link to={`/products/${product.id}`} className="font-semibold hover:underline">{text(product.name)}</Link>
                 <p className="mt-1 text-xs text-muted">{vendor?.name}</p>
-                <p className="mt-2 font-display font-semibold tabular-nums">{formatKes(product.priceKes)}</p>
+                <p className="mt-2 font-display font-semibold tabular-nums">{gradeId && !grade ? 'Unavailable' : formatKes(grade?.priceKes ?? product.priceKes)}</p>
+                {grade ? <p className="mt-1 text-xs text-muted">Grade: {grade.name} · MOQ {grade.minimumOrderQuantity}</p> : null}
+                {gradeId && !grade ? <p role="alert" className="mt-1 text-xs text-alert-ink">This grade is no longer available. Remove it and choose another grade.</p> : null}
                 <div className="mt-3 flex items-center gap-2">
-                  <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setCartQuantity(product.id, quantity - 1)} className="grid h-10 w-10 place-items-center rounded-control border border-line disabled:opacity-40"><Minus size={16} /></button>
+                  <button type="button" aria-label="Decrease quantity" disabled={Boolean(gradeId && !grade) || quantity <= (grade?.minimumOrderQuantity ?? 1)} onClick={() => setCartQuantity(product.id, quantity - 1, gradeId)} className="grid h-10 w-10 place-items-center rounded-control border border-line disabled:opacity-40"><Minus size={16} /></button>
                   <span className="min-w-8 text-center tabular-nums">{quantity}</span>
-                  <button type="button" aria-label="Increase quantity" disabled={quantity >= product.stock} onClick={() => setCartQuantity(product.id, quantity + 1)} className="grid h-10 w-10 place-items-center rounded-control border border-line disabled:opacity-40"><Plus size={16} /></button>
-                  <button type="button" onClick={() => removeFromCart(product.id)} className="ml-auto inline-flex min-h-10 items-center gap-1 px-2 text-sm text-alert-ink"><Trash2 size={15} />{t('removed')}</button>
+                  <button type="button" aria-label="Increase quantity" disabled={Boolean(gradeId && !grade) || quantity >= (grade ? Math.min(grade.stock, 100) : product.stock)} onClick={() => setCartQuantity(product.id, quantity + 1, gradeId)} className="grid h-10 w-10 place-items-center rounded-control border border-line disabled:opacity-40"><Plus size={16} /></button>
+                  <button type="button" onClick={() => removeFromCart(product.id, gradeId)} className="ml-auto inline-flex min-h-10 items-center gap-1 px-2 text-sm text-alert-ink"><Trash2 size={15} />{t('removed')}</button>
                 </div>
               </div>
             </Panel>
@@ -314,7 +373,7 @@ export function CartPage() {
           <div className="mt-3 flex justify-between text-sm"><span>{t('delivery')}</span><span className="tabular-nums">{formatKes(deliveryKes)}</span></div>
           <div className="mt-4 flex justify-between border-t border-line pt-4 font-semibold"><span>{t('total')}</span><span className="tabular-nums">{formatKes(subtotal + deliveryKes)}</span></div>
           <p className="mt-4 rounded-control bg-soft p-3 text-sm leading-6">{t('orderPaymentUnavailableBody')}</p>
-          {vendor && vendors[vendor.id]?.status !== 'verified' ? <p className="mt-3 text-sm text-alert-ink">{t('checkoutClosed')}</p> : <Link to="/checkout" className="mt-4 block"><Button className="w-full">{t('checkout')}</Button></Link>}
+          {unavailableGrade ? <p className="mt-3 text-sm text-alert-ink">Remove unavailable grades before checkout.</p> : vendor && vendors[vendor.id]?.status !== 'verified' ? <p className="mt-3 text-sm text-alert-ink">{t('checkoutClosed')}</p> : <Link to="/checkout" className="mt-4 block"><Button className="w-full">{t('checkout')}</Button></Link>}
         </Panel>
       </div>
     </div>
@@ -331,7 +390,15 @@ export function CheckoutPage() {
   const [busy, setBusy] = useState(false)
   const [paymentOrder, setPaymentOrder] = useState<{ id: string; amount: number } | null>(null)
   const lines = cart.filter((line) => products.some((product) => product.id === line.productId))
-  const subtotal = lines.reduce((sum, line) => sum + (products.find((product) => product.id === line.productId)?.priceKes ?? 0) * line.quantity, 0)
+  const subtotal = lines.reduce((sum, line) => {
+    const product = products.find((item) => item.id === line.productId)
+    const grade = product?.qualityGrades?.find((item) => item.id === line.gradeId)
+    return sum + (line.gradeId && !grade ? 0 : (grade?.priceKes ?? product?.priceKes ?? 0) * line.quantity)
+  }, 0)
+  const unavailableGrade = lines.some((line) => {
+    const product = products.find((item) => item.id === line.productId)
+    return Boolean(line.gradeId && !product?.qualityGrades?.some((grade) => grade.id === line.gradeId && grade.stock > 0))
+  })
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -341,6 +408,7 @@ export function CheckoutPage() {
     if (!address.area.trim() || !address.city.trim()) return setError(t('addressRequired'))
     if (!isKePhone(address.phone)) return setError(t('phoneInvalid'))
     if (!lines.length) return setError(t('cartEmpty'))
+    if (unavailableGrade) return setError('A selected quality grade is no longer available. Remove it and choose a current grade.')
     setBusy(true)
     try {
       idempotencyKey.current ??= crypto.randomUUID()
@@ -373,14 +441,18 @@ export function CheckoutPage() {
             </div>
           </Panel>
           {error ? <Banner tone="alert">{error}</Banner> : null}
-          <Button type="submit" className="w-full" disabled={busy}>{busy ? t('pleaseWait') : `${t('placeOrder')} · ${formatKes(subtotal + deliveryKes)}`}</Button>
+          {unavailableGrade ? <Banner tone="alert">A selected grade is unavailable. Return to the cart and remove it.</Banner> : null}
+          <Button type="submit" className="w-full" disabled={busy || unavailableGrade}>{busy ? t('pleaseWait') : `${t('placeOrder')} · ${formatKes(subtotal + deliveryKes)}`}</Button>
         </form>
         <div className="space-y-4">
           <Panel>
             <h2 className="font-display text-lg font-bold">{t('orderSummary')}</h2>
             {lines.map((line) => {
               const product = products.find((item) => item.id === line.productId)
-              return product ? <div key={line.productId} className="mt-3 flex justify-between gap-3 text-sm"><span>{line.quantity} × {product.name.en}</span><span className="shrink-0 tabular-nums">{formatKes(product.priceKes * line.quantity)}</span></div> : null
+              const grade = product?.qualityGrades?.find((item) => item.id === line.gradeId)
+              const unitKes = grade?.priceKes ?? product?.priceKes
+              return product && line.gradeId && !grade ? <div key={`${line.productId}:${line.gradeId}`} className="mt-3 flex justify-between gap-3 text-sm text-alert-ink"><span>{line.quantity} × {product.name.en} · unavailable grade</span><span>Unavailable</span></div>
+                : product && unitKes !== undefined ? <div key={`${line.productId}:${line.gradeId ?? 'base'}`} className="mt-3 flex justify-between gap-3 text-sm"><span>{line.quantity} × {product.name.en}{grade ? ` · ${grade.name}` : ''}</span><span className="shrink-0 tabular-nums">{formatKes(unitKes * line.quantity)}</span></div> : null
             })}
             <div className="mt-4 flex justify-between border-t border-line pt-3 text-sm"><span>{t('delivery')}</span><span>{formatKes(deliveryKes)}</span></div>
             <div className="mt-3 flex justify-between font-semibold"><span>{t('total')}</span><span className="tabular-nums">{formatKes(subtotal + deliveryKes)}</span></div>
@@ -541,7 +613,7 @@ export function OrderDetailPage() {
             <h2 className="font-display text-lg font-bold">{t('orderSummary')}</h2>
             {order.lines.map((line) => {
               const product = products.find((item) => item.id === line.productId)
-              return <div key={line.productId} className="mt-3 flex justify-between gap-3 text-sm"><span>{product ? text(product.name) : line.productId} × {line.quantity}</span><span className="shrink-0 tabular-nums">{formatKes(line.unitKes * line.quantity)}</span></div>
+              return <div key={`${line.productId}:${line.gradeId ?? 'base'}`} className="mt-3 flex justify-between gap-3 text-sm"><span>{product ? text(product.name) : line.productId}{line.gradeName ? ` · ${line.gradeName}` : ''} × {line.quantity}</span><span className="shrink-0 tabular-nums">{formatKes(line.unitKes * line.quantity)}</span></div>
             })}
             <div className="mt-4 flex justify-between border-t border-line pt-3 text-sm"><span>{t('delivery')}</span><span>{formatKes(order.deliveryKes)}</span></div>
             <div className="mt-3 flex justify-between font-semibold"><span>{t('total')}</span><span className="tabular-nums">{formatKes(order.amountKes)}</span></div>

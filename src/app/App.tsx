@@ -17,7 +17,7 @@ import {
 } from '@/app/BuyerPages'
 import { RetryBanner } from '@/components/ui/Feedback'
 import { VendorOverviewPage, VendorOrdersPage, VendorProductsPage, VendorEarningsPage, VendorAccountPage } from '@/app/VendorPages'
-import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
+import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminProductGradesPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
 import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
@@ -209,6 +209,7 @@ function RoutedApp() {
       <Route path="/admin" element={<RoleRequired roles={['operations']}><AdminOverviewPage /></RoleRequired>} />
       <Route path="/admin/verification" element={<RoleRequired roles={['operations']}><AdminVerificationPage /></RoleRequired>} />
       <Route path="/admin/listings" element={<RoleRequired roles={['operations']}><AdminListingsPage /></RoleRequired>} />
+      <Route path="/admin/product-grades" element={<RoleRequired roles={['operations']}><AdminProductGradesPage /></RoleRequired>} />
       <Route path="/admin/transactions" element={<RoleRequired roles={['operations']}><AdminTransactionsPage /></RoleRequired>} />
       <Route path="/admin/disputes" element={<RoleRequired roles={['operations']}><AdminDisputesPage /></RoleRequired>} />
       <Route path="/admin/users" element={<RoleRequired roles={['operations']}><AdminUsersPage /></RoleRequired>} />

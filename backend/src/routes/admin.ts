@@ -116,9 +116,16 @@ adminRouter.get('/transactions', requireUser, requireRole('operations'), async (
 adminRouter.get('/audit', requireUser, requireRole('operations'), async (_req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, actor_id AS "actorId", actor_role AS "actorRole", entity_type AS "entityType",
-              entity_id AS "entityId", action, payload, created_at AS "createdAt"
-       FROM audit_events ORDER BY created_at DESC LIMIT 200`,
+      `SELECT * FROM (
+         SELECT id, actor_id AS "actorId", actor_role AS "actorRole", entity_type AS "entityType",
+                entity_id AS "entityId", action, payload, created_at AS "createdAt"
+         FROM audit_events
+         UNION ALL
+         SELECT ga.id, ga.actor_user_id AS "actorId", u.role AS "actorRole",
+                'product_grade'::text AS "entityType", COALESCE(ga.product_grade_id, ga.product_id) AS "entityId",
+                ga.action, ga.payload, ga.created_at AS "createdAt"
+         FROM product_grade_audit_events ga JOIN users u ON u.id = ga.actor_user_id
+       ) events ORDER BY "createdAt" DESC LIMIT 200`,
     )
     res.json({ events: result.rows })
   } catch (error) {

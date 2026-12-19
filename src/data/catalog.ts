@@ -22,6 +22,21 @@ export type Review = {
   language?: 'en' | 'sw'
 }
 
+export type ProductQualityGrade = {
+  id: string
+  code: string
+  name: string
+  description: { en: string; sw: string }
+  priceKes: number
+  stock: number
+  minimumOrderQuantity: number
+  conditionDetails: { en: string; sw: string }
+  includedItems: string[]
+  warrantyDetails: { en: string; sw: string }
+  returnConditions: { en: string; sw: string }
+  images: string[]
+}
+
 export type Product = {
   id: string
   vendorId: string
@@ -35,6 +50,8 @@ export type Product = {
   name: { en: string; sw: string }
   description: { en: string; sw: string }
   reviews: Review[]
+  gradingEnabled?: boolean
+  qualityGrades?: ProductQualityGrade[]
 }
 
 export const vendors: Vendor[] = []

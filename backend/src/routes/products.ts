@@ -21,6 +21,19 @@ productsRouter.get('/', async (req, res, next) => {
     const result = await pool.query(
       `SELECT p.id, p.vendor_id AS "vendorId", p.category, p.name, p.description,
               p.price_kes AS "priceKes", p.stock, p.image_url AS "imageUrl",
+              p.grading_enabled AS "gradingEnabled",
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                  'id', g.id, 'code', g.grade_code, 'name', g.grade_name,
+                  'description', g.description, 'priceKes', g.price_kes,
+                  'stock', g.stock, 'minimumOrderQuantity', g.minimum_order_quantity,
+                  'conditionDetails', g.condition_details, 'includedItems', g.included_items,
+                  'warrantyDetails', g.warranty_details, 'returnConditions', g.return_conditions,
+                  'images', g.images
+                ) ORDER BY g.price_kes, g.grade_name)
+                FROM product_grades g
+                WHERE g.product_id = p.id AND g.status = 'approved' AND g.stock > 0
+              ), '[]'::json) AS "qualityGrades",
               v.display_name AS "vendorName", v.city AS "vendorCity",
               v.bio AS "vendorBio", v.status AS "vendorStatus",
               v.created_at AS "vendorCreatedAt"

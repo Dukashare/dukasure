@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/Feedback'
 import { Price } from '@/components/commerce/Price'
 import { VendorMarks } from '@/components/trust/TrustMarks'
 import { useApp, useLocaleText } from '@/store/AppState'
+import { formatKes } from '@/lib/format'
 
 export function ProductImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false)
@@ -31,7 +32,9 @@ export function ProductCard({ product }: { product: Product }) {
   const quantity = line?.quantity ?? 0
   const available = listings[product.id]?.status === 'approved'
     && vendors[product.vendorId]?.status === 'verified'
-    && product.stock > 0
+    && (product.gradingEnabled
+      ? (product.qualityGrades ?? []).some((grade) => grade.stock > 0)
+      : product.stock > 0)
   const [wishlist, setWishlist] = useState(false)
   return (
     <article className="group relative overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30">
@@ -50,14 +53,25 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="p-3">
         <Link to={`/products/${product.id}`}><h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5">{text(product.name)}</h3></Link>
         <div className="mt-1">
-          <Price amount={product.priceKes} />
+          {product.gradingEnabled ? (() => {
+            const grades = (product.qualityGrades ?? []).filter((grade) => grade.stock > 0)
+            if (!grades.length) return <p className="text-sm text-muted">No approved grades available</p>
+            const prices = grades.map((grade) => grade.priceKes)
+            return <div>
+              <p className="text-sm font-semibold tabular-nums">From {formatKes(Math.min(...prices))} to {formatKes(Math.max(...prices))}</p>
+              <p className="mt-1 text-xs text-muted">{grades.length} available grade{grades.length === 1 ? '' : 's'}</p>
+              <div className="mt-1 flex flex-wrap gap-1">{grades.slice(0, 3).map((grade) => <span key={grade.id} className="rounded-full bg-soft px-2 py-0.5 text-[10px] font-medium">{grade.name}</span>)}</div>
+            </div>
+          })() : <Price amount={product.priceKes} />}
         </div>
         {vendor ? (
           <div className="mt-2 truncate">
             <VendorMarks vendor={vendor} compact />
           </div>
         ) : null}
-        {quantity ? (
+        {product.gradingEnabled ? (
+          <Link to={`/products/${product.id}`} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-3 text-sm font-semibold text-white">Choose a grade</Link>
+        ) : quantity ? (
           <div className="mt-3 flex h-11 items-center justify-between rounded-control border border-line bg-canvas px-1" aria-label={`Quantity ${quantity}`}>
             <button type="button" aria-label="Decrease quantity" onClick={() => quantity <= 1 ? undefined : setCartQuantity(product.id, quantity - 1)} disabled={quantity <= 1} className="grid h-9 w-9 place-items-center rounded-control text-primary disabled:opacity-40"><Minus size={16} /></button>
             <span key={quantity} className="cart-pop min-w-7 text-center text-sm font-bold tabular-nums">{quantity}</span>

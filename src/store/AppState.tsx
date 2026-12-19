@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Address, OrderEvent, OrderRecord, OrderStatus, TransitionResult } from '@/domain/orderState'
-import type { CategoryId, Product, Review, Vendor } from '@/data/catalog'
+import type { CategoryId, Product, ProductQualityGrade, Review, Vendor } from '@/data/catalog'
 import { apiRequest } from '@/lib/api'
 import { toUserFacingError, type UserFacingError } from '@/lib/errors'
 import { translate, type Locale, type MessageKey } from '@/locales'
 import { useAuth } from '@/store/AuthState'
 
 export type Role = 'buyer' | 'vendor' | 'operations'
-export type CartLine = { productId: string; quantity: number }
+export type CartLine = { productId: string; gradeId?: string; quantity: number }
 type VendorState = { status: 'verified' | 'pending' | 'rejected' | 'unverified'; note: string }
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'archived'
 type ListingState = { status: ListingStatus; note: string }
@@ -34,6 +34,8 @@ type CatalogProduct = {
   vendorBio: { en: string; sw: string }
   vendorStatus: VendorState['status']
   vendorCreatedAt: string
+  gradingEnabled?: boolean
+  qualityGrades?: ProductQualityGrade[]
 }
 
 type ApiOrder = {
@@ -82,9 +84,9 @@ type Store = Snapshot & {
   setRole: (role: Role) => void
   setActiveVendorId: (id: string) => void
   updateAddress: (address: Address) => void
-  addToCart: (productId: string) => 'added' | 'vendor_unverified' | 'listing_unavailable' | 'different_vendor' | 'out_of_stock'
-  setCartQuantity: (productId: string, quantity: number) => void
-  removeFromCart: (productId: string) => void
+  addToCart: (productId: string, gradeId?: string, quantity?: number) => 'added' | 'vendor_unverified' | 'listing_unavailable' | 'different_vendor' | 'out_of_stock' | 'invalid_grade'
+  setCartQuantity: (productId: string, quantity: number, gradeId?: string) => void
+  removeFromCart: (productId: string, gradeId?: string) => void
   placeOrder: (lines: CartLine[], address: Address, idempotencyKey: string) => Promise<{ orderId: string }>
   initiatePayment: (orderId: string, phone: string, idempotencyKey: string) => Promise<{
     paymentId: string
@@ -114,6 +116,20 @@ type Store = Snapshot & {
 
 const defaultAddress: Address = { name: '', phone: '', area: '', line: '', city: '' }
 const categories: CategoryId[] = ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']
+const CART_STORAGE_KEY = 'dukasure-cart-v1'
+
+function loadSavedCart(): CartLine[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? '[]')
+    if (!Array.isArray(value)) return []
+    return value.filter((line): line is CartLine => Boolean(line)
+      && typeof line.productId === 'string'
+      && (line.gradeId === undefined || typeof line.gradeId === 'string')
+      && Number.isInteger(line.quantity) && line.quantity > 0)
+  } catch {
+    return []
+  }
+}
 
 function mapCategory(category: string): CategoryId {
   const result = categories.find((value) => value === category)
@@ -166,9 +182,9 @@ const AppContext = createContext<Store | null>(null)
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth()
-  const [snapshot, setSnapshot] = useState<Snapshot>({
+  const [snapshot, setSnapshot] = useState<Snapshot>(() => ({
     locale: 'en',
-    cart: [],
+    cart: loadSavedCart(),
     orders: [],
     address: defaultAddress,
     vendors: {},
@@ -179,7 +195,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     reviews: {},
     adminAudit: [],
     deliveryKes: 0,
-  })
+  }))
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState<UserFacingError | null>(null)
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -208,8 +224,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         id: product.id,
         vendorId: product.vendorId,
         category: mapCategory(product.category),
-        priceKes: product.priceKes,
-        stock: product.stock,
+        priceKes: product.gradingEnabled && product.qualityGrades?.length
+          ? Math.min(...product.qualityGrades.map((grade) => grade.priceKes))
+          : product.priceKes,
+        stock: product.gradingEnabled
+          ? (product.qualityGrades ?? []).reduce((total, grade) => total + grade.stock, 0)
+          : product.stock,
         rating: 0,
         reviewCount: 0,
         image: product.imageUrl ?? '',
@@ -217,6 +237,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         name: product.name,
         description: product.description,
         reviews: [],
+        gradingEnabled: product.gradingEnabled ?? false,
+        qualityGrades: product.qualityGrades ?? [],
       }))
       setSnapshot((previous) => ({
         ...previous,
@@ -264,6 +286,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [refreshCatalog])
 
   useEffect(() => {
+    try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(snapshot.cart)) } catch { /* Cart still works for this session if storage is unavailable. */ }
+  }, [snapshot.cart])
+
+  useEffect(() => {
     if (authLoading) return
     void refreshOrders()
   }, [authLoading, refreshOrders])
@@ -281,9 +307,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setRole: () => unavailable('Role switching'),
     setActiveVendorId: () => unavailable('Vendor tools'),
     updateAddress: (address) => setSnapshot((previous) => ({ ...previous, address })),
-    addToCart: (productId) => {
+    addToCart: (productId, gradeId, requestedQuantity) => {
       const product = snapshot.products.find((item) => item.id === productId)
-      if (!product || product.stock < 1) return 'out_of_stock'
+      const grade = gradeId ? product?.qualityGrades?.find((item) => item.id === gradeId) : undefined
+      if (!product) return 'out_of_stock'
+      if (product.gradingEnabled && (!grade || grade.stock < 1)) return 'invalid_grade'
+      if (!product.gradingEnabled && gradeId) return 'invalid_grade'
+      const availableStock = grade?.stock ?? product.stock
+      const minimum = grade?.minimumOrderQuantity ?? 1
+      const quantityToAdd = requestedQuantity ?? minimum
+      if (availableStock < 1 || quantityToAdd < minimum || (grade && quantityToAdd > 100)) return 'out_of_stock'
       if (snapshot.listings[productId]?.status !== 'approved') return 'listing_unavailable'
       if (snapshot.vendors[product.vendorId]?.status !== 'verified') return 'vendor_unverified'
       const otherVendor = snapshot.cart.some((line) => {
@@ -291,31 +324,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return item && item.vendorId !== product.vendorId
       })
       if (otherVendor) return 'different_vendor'
-      const existing = snapshot.cart.find((line) => line.productId === productId)
-      if (existing && existing.quantity >= product.stock) return 'out_of_stock'
+      const existing = snapshot.cart.find((line) => line.productId === productId && line.gradeId === gradeId)
+      if ((existing?.quantity ?? 0) + quantityToAdd > availableStock) return 'out_of_stock'
       setSnapshot((previous) => {
-        const current = previous.cart.find((line) => line.productId === productId)
+        const current = previous.cart.find((line) => line.productId === productId && line.gradeId === gradeId)
         const cart = current
-          ? previous.cart.map((line) => line.productId === productId ? { ...line, quantity: line.quantity + 1 } : line)
-          : [...previous.cart, { productId, quantity: 1 }]
+          ? previous.cart.map((line) => line.productId === productId && line.gradeId === gradeId ? { ...line, quantity: line.quantity + quantityToAdd } : line)
+          : [...previous.cart, { productId, ...(gradeId ? { gradeId } : {}), quantity: quantityToAdd }]
         return { ...previous, cart }
       })
       return 'added'
     },
-    setCartQuantity: (productId, quantity) => setSnapshot((previous) => {
+    setCartQuantity: (productId, quantity, gradeId) => setSnapshot((previous) => {
       const product = previous.products.find((item) => item.id === productId)
       if (!product) throw new Error(`Unknown product: ${productId}`)
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
-        throw new RangeError(`Quantity must be between 1 and ${product.stock}`)
+      const grade = gradeId ? product.qualityGrades?.find((item) => item.id === gradeId) : undefined
+      const stock = grade ? Math.min(grade.stock, 100) : product.stock
+      const moq = grade?.minimumOrderQuantity ?? 1
+      if (!Number.isInteger(quantity) || quantity < moq || quantity > stock) {
+        throw new RangeError(`Quantity must be between ${moq} and ${stock}`)
       }
       return {
         ...previous,
-        cart: previous.cart.map((line) => line.productId === productId ? { ...line, quantity } : line),
+        cart: previous.cart.map((line) => line.productId === productId && line.gradeId === gradeId ? { ...line, quantity } : line),
       }
     }),
-    removeFromCart: (productId) => setSnapshot((previous) => ({
+    removeFromCart: (productId, gradeId) => setSnapshot((previous) => ({
       ...previous,
-      cart: previous.cart.filter((line) => line.productId !== productId),
+      cart: previous.cart.filter((line) => line.productId !== productId || line.gradeId !== gradeId),
     })),
     placeOrder: async (lines, address, idempotencyKey) => {
       if (!user) throw new Error('Sign in before placing an order.')
@@ -326,7 +362,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }, user)
       setSnapshot((previous) => ({
         ...previous,
-        cart: previous.cart.filter((line) => !lines.some((item) => item.productId === line.productId)),
+        cart: previous.cart.filter((line) => !lines.some((item) => item.productId === line.productId && item.gradeId === line.gradeId)),
       }))
       await refreshOrders()
       return result

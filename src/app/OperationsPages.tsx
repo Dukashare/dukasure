@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, BadgeCheck, CircleDollarSign, ClipboardCheck, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Banner, EmptyState } from '@/components/ui/Feedback'
+import { TextField } from '@/components/ui/Field'
 import { getVendor } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
 import { useApp, useT } from '@/store/AppState'
 import { DemoNotice, PageTitle, Panel, StatePill, StatCard, useDateFormatter } from '@/app/shared'
 import { DoodleShield, DoodlePackage } from '@/components/doodles'
+import { apiRequest } from '@/lib/api'
+import { useAuth } from '@/store/AuthState'
 
 function paymentState(status: string, t: ReturnType<typeof useT>) {
   if (status === 'pending_payment') return { label: t('pendingPayment'), tone: 'warning' as const }
@@ -111,7 +114,7 @@ export function AdminListingsPage() {
 
   return (
     <div>
-      <PageTitle title="Listing moderation" description="Approve or reject listings before they appear in buyer search." />
+      <PageTitle title="Listing moderation" description="Approve or reject listings before they appear in buyer search." action={<Link to="/admin/product-grades" className="inline-flex min-h-11 items-center rounded-control border border-line px-4 text-sm font-semibold text-primary">Review product grades</Link>} />
       <div className="mb-4"><DemoNotice>Moderation records are local preview data, not a server-enforced queue. Decisions are disabled until backend moderation and audit logging are connected.</DemoNotice></div>
       {error ? <Banner tone="alert">{error}</Banner> : null}
       {pending.length ? <div className="space-y-3">{pending.map((product) => {
@@ -128,6 +131,125 @@ export function AdminListingsPage() {
       {other.length ? <Panel className="mt-5"><h2 className="font-display text-lg font-bold">Previously reviewed</h2><div className="mt-3 divide-y divide-line">{other.map((product) => <div key={product.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{product.name.en}</p><p className="text-xs text-muted">{listings[product.id]?.note}</p></div><div className="flex items-center gap-2"><StatePill tone={listings[product.id]?.status === 'rejected' ? 'error' : 'neutral'}>{listings[product.id]?.status}</StatePill>{listings[product.id]?.status === 'rejected' ? <Button disabled variant="secondary" onClick={() => setListingStatus(product.id, 'approved', 'Approved after resubmission.')}>Approve</Button> : null}</div></div>)}</div></Panel> : null}
     </div>
   )
+}
+
+type PendingGrade = {
+  id: string
+  productId: string
+  name: string
+  code: string
+  description: { en: string; sw: string }
+  conditionDetails: { en: string; sw: string }
+  includedItems: string[]
+  warrantyDetails: { en: string; sw: string }
+  returnConditions: { en: string; sw: string }
+  images: string[]
+  evidenceReference: string | null
+  priceKes: number
+  stock: number
+  minimumOrderQuantity: number
+  productName: { en: string; sw: string }
+  category: string
+  vendorName: string
+}
+
+type GradePolicy = { id: string; code: string; name: string; definition: { en: string; sw: string }; status: 'active' | 'archived'; updatedAt: string }
+
+export function AdminProductGradesPage() {
+  const { user } = useAuth()
+  const [grades, setGrades] = useState<PendingGrade[]>([])
+  const [policies, setPolicies] = useState<GradePolicy[]>([])
+  const [policyCode, setPolicyCode] = useState('')
+  const [policyName, setPolicyName] = useState('')
+  const [policyEn, setPolicyEn] = useState('')
+  const [policySw, setPolicySw] = useState('')
+  const [policyStatus, setPolicyStatus] = useState<'active' | 'archived'>('active')
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState('')
+
+  useEffect(() => {
+    if (!user) { setLoading(false); return }
+    let cancelled = false
+    Promise.all([
+      apiRequest<{ grades: PendingGrade[] }>('/moderation/product-grades', {}, user),
+      apiRequest<{ policies: GradePolicy[] }>('/moderation/product-grade-policies', {}, user),
+    ])
+      .then(([gradeResult, policyResult]) => { if (!cancelled) { setGrades(gradeResult.grades); setPolicies(policyResult.policies) } })
+      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Could not load grade reviews.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [user])
+
+  async function decide(grade: PendingGrade, decision: 'approved' | 'rejected') {
+    const note = notes[grade.id]?.trim() ?? ''
+    if (note.length < 8) {
+      setError('Add a moderation note of at least 8 characters before deciding.')
+      return
+    }
+    if (!user) return setError('Sign in again to moderate product grades.')
+    setBusyId(grade.id)
+    setError('')
+    try {
+      await apiRequest(`/moderation/product-grades/${grade.id}`, { method: 'PATCH', body: JSON.stringify({ decision, note }) }, user)
+      setGrades((current) => current.filter((item) => item.id !== grade.id))
+      setMessage(`${grade.name} for ${grade.productName.en} was ${decision}.`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save moderation decision.')
+    } finally { setBusyId('') }
+  }
+
+  async function savePolicy(event: FormEvent) {
+    event.preventDefault()
+    if (!user) return setError('Sign in again to update grading policies.')
+    const code = policyCode.trim().toLowerCase()
+    if (!code || !policyName.trim() || !policyEn.trim()) return setError('Enter a policy code, name and English definition.')
+    setError('')
+    try {
+      await apiRequest(`/moderation/product-grade-policies/${encodeURIComponent(code)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name: policyName.trim(), definition: { en: policyEn.trim(), sw: policySw.trim() }, status: policyStatus }),
+      }, user)
+      const updated: GradePolicy = { id: policies.find((policy) => policy.code === code)?.id ?? crypto.randomUUID(), code, name: policyName.trim(), definition: { en: policyEn.trim(), sw: policySw.trim() }, status: policyStatus, updatedAt: new Date().toISOString() }
+      setPolicies((current) => [...current.filter((policy) => policy.code !== code), updated].sort((a, b) => a.name.localeCompare(b.name)))
+      setMessage(`Grading policy “${updated.name}” saved.`)
+      setPolicyCode(''); setPolicyName(''); setPolicyEn(''); setPolicySw(''); setPolicyStatus('active')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save grading policy.')
+    }
+  }
+
+  return <div>
+    <PageTitle title="Quality grade review" description="Review vendor-supplied grade descriptions, prices, inventory, inclusions, warranty, return terms, and images before publication." action={<Link to="/admin/listings" className="inline-flex min-h-11 items-center text-sm text-primary underline">Back to listings</Link>} />
+    {message ? <Banner>{message}</Banner> : null}
+    {error ? <Banner tone="alert">{error}</Banner> : null}
+    {loading ? <p role="status" className="py-8 text-center text-sm text-muted">Loading grade reviews...</p> : grades.length ? <div className="space-y-4">{grades.map((grade) => <Panel key={grade.id}>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{grade.productName.en} · {grade.name}</h2><p className="mt-1 text-sm text-muted">{grade.vendorName} · {grade.category} · {grade.code}</p></div><StatePill tone="warning">Pending review</StatePill></div>
+      <p className="mt-3 text-sm">{grade.description.en}</p><p className="mt-1 text-sm text-muted">{grade.description.sw}</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2"><p className="rounded-control bg-canvas p-3 text-sm"><strong>Condition:</strong> {grade.conditionDetails.en} {grade.conditionDetails.sw}</p><p className="rounded-control bg-canvas p-3 text-sm"><strong>Included:</strong> {grade.includedItems.join(', ') || 'Not stated'}</p><p className="rounded-control bg-canvas p-3 text-sm"><strong>Warranty:</strong> {grade.warrantyDetails.en || grade.warrantyDetails.sw || 'Not stated'}</p><p className="rounded-control bg-canvas p-3 text-sm"><strong>Returns:</strong> {grade.returnConditions.en || grade.returnConditions.sw || 'Not stated'}</p></div>
+      <p className="mt-3 text-sm font-semibold">{formatKes(grade.priceKes)} · {grade.stock} available · MOQ {grade.minimumOrderQuantity}</p>
+      {grade.images.length ? <div className="mt-3 flex gap-2 overflow-x-auto">{grade.images.map((image) => <img key={image} src={image} alt={`${grade.name} submitted product image`} className="h-24 w-24 rounded-control object-cover" />)}</div> : null}
+      {grade.evidenceReference ? <p className="mt-3 text-sm">Submitted evidence reference: <a href={grade.evidenceReference} target="_blank" rel="noreferrer" className="text-primary underline">Review evidence</a></p> : <p className="mt-3 text-sm text-muted">No authenticity evidence reference submitted.</p>}
+      <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Moderation note / evidence review note</span><textarea rows={2} value={notes[grade.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [grade.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" /></label>
+      <div className="mt-3 flex gap-2"><Button disabled={busyId === grade.id} onClick={() => void decide(grade, 'approved')}>Approve grade</Button><Button disabled={busyId === grade.id} variant="danger" onClick={() => void decide(grade, 'rejected')}>Reject grade</Button></div>
+      <p className="mt-3 text-xs leading-5 text-muted">Approval requires review of factual condition and evidence for any claims that could imply authenticity or certification.</p>
+    </Panel>)}</div> : <EmptyState title="No grades await review" body="Vendor grade options will appear here for review before buyers can select them." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
+    <Panel className="mt-6">
+      <h2 className="font-display text-lg font-bold">Grading policy definitions</h2>
+      <p className="mt-1 text-sm text-muted">Maintain approved English and Kiswahili guidance for the grade standards vendors should follow.</p>
+      {policies.length ? <div className="mt-3 divide-y divide-line">{policies.map((policy) => <div key={policy.id} className="flex flex-wrap items-start justify-between gap-3 py-3"><div><p className="font-semibold">{policy.name} <span className="text-xs font-normal text-muted">({policy.code})</span> · {policy.status}</p><p className="mt-1 text-sm text-muted">{policy.definition.en}</p><p className="mt-1 text-xs text-muted">{policy.definition.sw}</p></div><Button variant="secondary" onClick={() => { setPolicyCode(policy.code); setPolicyName(policy.name); setPolicyEn(policy.definition.en); setPolicySw(policy.definition.sw); setPolicyStatus(policy.status) }}>Edit</Button></div>)}</div> : <p className="mt-3 text-sm text-muted">No policy definitions added yet.</p>}
+      <form onSubmit={(event) => void savePolicy(event)} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+        <TextField id="grade-policy-code" label="Policy code" value={policyCode} onChange={(event) => setPolicyCode(event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '-'))} required />
+        <TextField id="grade-policy-name" label="Policy name" value={policyName} onChange={(event) => setPolicyName(event.target.value)} required />
+        <label className="block"><span className="mb-2 block text-sm font-medium">Definition (English)</span><textarea rows={3} value={policyEn} onChange={(event) => setPolicyEn(event.target.value)} className="w-full rounded-control border border-line bg-surface p-3" required /></label>
+        <label className="block"><span className="mb-2 block text-sm font-medium">Definition (Kiswahili)</span><textarea rows={3} value={policySw} onChange={(event) => setPolicySw(event.target.value)} className="w-full rounded-control border border-line bg-surface p-3" /></label>
+        <label className="block"><span className="mb-2 block text-sm font-medium">Status</span><select value={policyStatus} onChange={(event) => setPolicyStatus(event.target.value as 'active' | 'archived')} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="active">Active</option><option value="archived">Archived</option></select></label>
+        <Button type="submit" className="self-end">Save policy definition</Button>
+      </form>
+    </Panel>
+  </div>
 }
 
 export function AdminTransactionsPage({ auditOnly = false }: { auditOnly?: boolean }) {

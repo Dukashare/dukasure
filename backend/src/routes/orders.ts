@@ -4,12 +4,14 @@ import { z } from 'zod'
 import { config } from '../config.js'
 import { pool } from '../db/pool.js'
 import { requireRole, requireUser } from '../auth/requireUser.js'
+import { validateGradeCheckout } from '../lib/productGrading.js'
 
 export const ordersRouter = Router()
 
 const createOrderSchema = z.object({
   items: z.array(z.object({
     productId: z.string().uuid(),
+    gradeId: z.string().uuid().optional(),
     quantity: z.number().int().min(1).max(100),
   })).min(1).max(50),
   address: z.object({
@@ -45,6 +47,8 @@ ordersRouter.get('/', requireUser, async (req, res, next) => {
               COALESCE((
                 SELECT json_agg(json_build_object(
                   'productId', oi.product_id,
+                  'gradeId', oi.product_grade_id,
+                  'gradeName', oi.product_grade_name_snapshot,
                   'quantity', oi.quantity,
                   'unitKes', oi.unit_price_kes
                 ) ORDER BY oi.id)
@@ -81,9 +85,10 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
   }
 
   const items = [...parsed.data.items]
-    .sort((a, b) => a.productId.localeCompare(b.productId))
-  if (new Set(items.map((item) => item.productId)).size !== items.length) {
-    res.status(400).json({ error: 'Each product may only appear once per order' })
+    .sort((a, b) => a.productId.localeCompare(b.productId) || (a.gradeId ?? '').localeCompare(b.gradeId ?? ''))
+  const lineKeys = items.map((item) => `${item.productId}:${item.gradeId ?? 'base'}`)
+  if (new Set(lineKeys).size !== items.length) {
+    res.status(400).json({ error: 'Each product grade may only appear once per order' })
     return
   }
 
@@ -127,8 +132,10 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
       vendorId: string
       priceKes: number
       stock: number
+      gradingEnabled: boolean
     }>(
-      `SELECT p.id, p.vendor_id AS "vendorId", p.price_kes AS "priceKes", p.stock
+      `SELECT p.id, p.vendor_id AS "vendorId", p.price_kes AS "priceKes", p.stock,
+              p.grading_enabled AS "gradingEnabled"
        FROM products p
        JOIN vendors v ON v.id = p.vendor_id
        WHERE p.id = ANY($1::uuid[])
@@ -139,7 +146,8 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
       [items.map((item) => item.productId)],
     )
 
-    if (products.rowCount !== items.length) {
+    const productIds = [...new Set(items.map((item) => item.productId))]
+    if (products.rowCount !== productIds.length) {
       await client.query('ROLLBACK')
       res.status(409).json({ error: 'One or more products are unavailable' })
       return
@@ -151,17 +159,37 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
     }
 
     const productById = new Map(products.rows.map((product) => [product.id, product]))
-    for (const item of items) {
-      if (item.quantity > productById.get(item.productId)!.stock) {
-        await client.query('ROLLBACK')
-        res.status(409).json({ error: `Insufficient stock for product ${item.productId}` })
-        return
-      }
+    const gradedItems = items.filter((item) => item.gradeId)
+    const grades = gradedItems.length ? await client.query<{
+      id: string
+      productId: string
+      gradeName: string
+      priceKes: number
+      stock: number
+      minimumOrderQuantity: number
+      status: string
+    }>(
+      `SELECT id, product_id AS "productId", grade_name AS "gradeName",
+              price_kes AS "priceKes", stock,
+              minimum_order_quantity AS "minimumOrderQuantity", status
+       FROM product_grades WHERE id = ANY($1::uuid[])
+       ORDER BY id FOR UPDATE`,
+      [gradedItems.map((item) => item.gradeId)],
+    ) : { rows: [], rowCount: 0 }
+    if (grades.rowCount !== gradedItems.length) {
+      await client.query('ROLLBACK')
+      res.status(409).json({ error: 'One or more selected grades are unavailable' })
+      return
+    }
+    const gradeById = new Map(grades.rows.map((grade) => [grade.id, grade]))
+    const lineValidation = validateGradeCheckout(items, productById, gradeById)
+    if (!lineValidation.ok) {
+      await client.query('ROLLBACK')
+      res.status(lineValidation.status).json({ error: lineValidation.error })
+      return
     }
 
-    const amountKes = items.reduce((total, item) => {
-      return total + productById.get(item.productId)!.priceKes * item.quantity
-    }, config.DELIVERY_FEE_KES)
+    const amountKes = items.reduce((total, item, index) => total + lineValidation.unitPrices[index] * item.quantity, config.DELIVERY_FEE_KES)
     if (!Number.isSafeInteger(amountKes) || amountKes > 2_147_483_647) {
       await client.query('ROLLBACK')
       res.status(400).json({ error: 'Order total exceeds the supported limit' })
@@ -216,15 +244,17 @@ ordersRouter.post('/', requireUser, async (req, res, next) => {
     const orderId = inserted.rows[0].id
     for (const item of items) {
       const product = productById.get(item.productId)!
+      const grade = item.gradeId ? gradeById.get(item.gradeId)! : null
       await client.query(
-        `INSERT INTO order_items (order_id, product_id, quantity, unit_price_kes)
-         VALUES ($1, $2, $3, $4)`,
-        [orderId, item.productId, item.quantity, product.priceKes],
+        `INSERT INTO order_items (order_id, product_id, product_grade_id, product_grade_name_snapshot, quantity, unit_price_kes)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [orderId, item.productId, grade?.id ?? null, grade?.gradeName ?? null, item.quantity, grade?.priceKes ?? product.priceKes],
       )
-      await client.query(
-        'UPDATE products SET stock = stock - $1, updated_at = now() WHERE id = $2',
-        [item.quantity, item.productId],
-      )
+      if (grade) {
+        await client.query('UPDATE product_grades SET stock = stock - $1, updated_at = now() WHERE id = $2', [item.quantity, grade.id])
+      } else {
+        await client.query('UPDATE products SET stock = stock - $1, updated_at = now() WHERE id = $2', [item.quantity, item.productId])
+      }
     }
 
     await client.query('COMMIT')
@@ -285,7 +315,14 @@ ordersRouter.post('/:id/cancel', requireUser, async (req, res, next) => {
       `UPDATE products p
        SET stock = p.stock + oi.quantity, updated_at = now()
        FROM order_items oi
-       WHERE oi.order_id = $1 AND oi.product_id = p.id`,
+       WHERE oi.order_id = $1 AND oi.product_id = p.id AND oi.product_grade_id IS NULL`,
+      [id.data],
+    )
+    await client.query(
+      `UPDATE product_grades pg
+       SET stock = pg.stock + oi.quantity, updated_at = now()
+       FROM order_items oi
+       WHERE oi.order_id = $1 AND oi.product_grade_id = pg.id`,
       [id.data],
     )
     await client.query(

@@ -30,6 +30,8 @@ export type AuditEntry = {
 
 export type OrderLine = {
   productId: string
+  gradeId?: string | null
+  gradeName?: string | null
   quantity: number
   unitKes: number
 }

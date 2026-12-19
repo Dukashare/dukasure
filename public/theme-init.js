@@ -1,13 +1,13 @@
 ;(() => {
   const key = 'dukasure-theme-preference'
   const root = document.documentElement
-  let preference = 'system'
+  let preference = 'light'
 
   try {
     const saved = window.localStorage.getItem(key)
     if (saved === 'system' || saved === 'light' || saved === 'dark') preference = saved
   } catch {
-    // The system preference remains available when storage is disabled.
+    // Light remains the default when storage is disabled.
   }
 
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false

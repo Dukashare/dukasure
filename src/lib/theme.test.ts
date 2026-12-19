@@ -19,13 +19,13 @@ test('theme preference persists and restores supported selections', () => {
   assert.equal(readThemePreference(storage), 'dark')
 })
 
-test('invalid, absent, or unavailable stored preference falls back to system', () => {
-  assert.equal(readThemePreference({ getItem: () => 'sepia', setItem: () => undefined }), 'system')
-  assert.equal(readThemePreference({ getItem: () => null, setItem: () => undefined }), 'system')
+test('invalid, absent, or unavailable stored preference falls back to light', () => {
+  assert.equal(readThemePreference({ getItem: () => 'sepia', setItem: () => undefined }), 'light')
+  assert.equal(readThemePreference({ getItem: () => null, setItem: () => undefined }), 'light')
   assert.equal(readThemePreference({
     getItem: () => { throw new Error('storage unavailable') },
     setItem: () => undefined,
-  }), 'system')
+  }), 'light')
   assert.doesNotThrow(() => saveThemePreference('light', {
     getItem: () => null,
     setItem: () => { throw new Error('storage unavailable') },

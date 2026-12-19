@@ -29,7 +29,7 @@ function getInitialPreference(): ThemePreference {
     const bootstrapped = document.documentElement.dataset.themePreference
     if (isThemePreference(bootstrapped)) return bootstrapped
   }
-  if (typeof window === 'undefined') return 'system'
+  if (typeof window === 'undefined') return 'light'
   return readThemePreference(browserStorage())
 }
 

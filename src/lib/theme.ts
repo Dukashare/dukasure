@@ -12,9 +12,9 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 export function readThemePreference(storage: ThemeStorage): ThemePreference {
   try {
     const preference = storage.getItem(THEME_STORAGE_KEY)
-    return isThemePreference(preference) ? preference : 'system'
+    return isThemePreference(preference) ? preference : 'light'
   } catch {
-    return 'system'
+    return 'light'
   }
 }
 

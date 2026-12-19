@@ -100,13 +100,13 @@ function AppFrame() {
             {user && role === 'buyer' ? <NavItemLink item={navigation[2]} /> : null}
             {user && role === 'vendor' ? <Link to="/vendor" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted hover:bg-soft hover:text-ink"><Store size={17} aria-hidden="true" />Dashboard</Link> : null}
             {user && role === 'operations' ? <Link to="/admin" className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted hover:bg-soft hover:text-ink"><ShieldCheck size={17} aria-hidden="true" />Operations</Link> : null}
-            <Link to="/explore" className="ml-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand transition hover:opacity-90"><ShieldCheck size={17} aria-hidden="true" />Get Covered</Link>
+            <Link to="/explore" className="tactile-btn ml-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand transition hover:opacity-90"><ShieldCheck size={17} aria-hidden="true" />Get Covered</Link>
           </nav>
           <Link to="/explore" className="ml-auto hidden h-10 max-w-md flex-1 items-center gap-2 rounded-control border border-line bg-canvas px-3 text-sm text-muted">
             <Search size={16} aria-hidden="true" />
             {t('searchPlaceholder')}
           </Link>
-          <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className={`relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft ${!user ? 'hidden lg:grid' : ''}`}>
+          <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className={`relative grid h-11 w-11 place-items-center rounded-full border border-line bg-[var(--glass-control)] text-ink shadow-sm transition hover:-translate-y-0.5 hover:shadow-card ${!user ? 'hidden lg:grid' : ''}`}>
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
@@ -172,6 +172,15 @@ function AppFrame() {
       </div>
 
       <FloatingUtilityBar />
+      {!location.pathname.startsWith('/checkout') && !location.pathname.startsWith('/sign-in') ? <button
+        type="button"
+        onClick={() => setCartOpen(true)}
+        aria-label={`${t('cart')}: ${cartCount}`}
+        className={`fixed right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand shadow-[0_8px_24px_rgba(8,11,49,0.24)] ring-1 ring-white/25 transition-transform duration-200 hover:scale-105 lg:hidden ${user ? 'bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]' : 'bottom-[calc(env(safe-area-inset-bottom)+1rem)]'}`}
+      >
+        <ShoppingBag size={21} aria-hidden="true" />
+        {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-primary">{cartCount}</span> : null}
+      </button> : null}
       <SlideOverCart open={cartOpen} onClose={() => setCartOpen(false)} />
       <AIAssistant />
     </div>
@@ -185,7 +194,7 @@ function NavItemLink({ item }: { item: NavItem }) {
     <NavLink
       to={item.to}
       end={item.end}
-      className={({ isActive }) => `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-trust text-primary' : 'text-muted hover:bg-soft hover:text-ink'}`}
+      className={({ isActive }) => `flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all duration-200 ${isActive ? 'bg-trust text-primary shadow-card ring-1 ring-white/70' : 'text-muted hover:bg-soft hover:text-ink'}`}
     >
       <Icon size={17} aria-hidden="true" />
       {t(item.label as Parameters<typeof t>[0])}

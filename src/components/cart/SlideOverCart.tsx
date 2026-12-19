@@ -26,7 +26,7 @@ export function SlideOverCart({ open, onClose }: { open: boolean; onClose: () =>
           {!lines.length ? <div className="py-12 text-center"><DoodleEmptyCart className="mx-auto mb-3 text-primary" /><p className="font-semibold">Your cart is empty</p></div> : (
             <div className="space-y-3">
               {lines.map(({ product, grade, gradeId, quantity }) => product ? (
-                <div key={`${product.id}:${gradeId ?? 'base'}`} className="flex gap-3 rounded-card border border-line p-3">
+                <div key={`${product.id}:${gradeId ?? 'base'}`} className="glass-panel flex gap-3 rounded-2xl border border-line p-3">
                   <img src={product.image} alt="" className="h-20 w-20 rounded-control object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{text(product.name)}</p>

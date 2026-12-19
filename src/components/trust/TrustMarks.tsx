@@ -5,7 +5,7 @@ import { useApp, useT } from '@/store/AppState'
 export function VerifiedMark({ compact = false }: { compact?: boolean }) {
   const t = useT()
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+    <span className="inline-flex items-center gap-1 rounded-full bg-trust/80 px-2 py-1 text-xs font-medium text-primary ring-1 ring-white/70">
       <BadgeCheck size={14} aria-hidden="true" />
       {compact ? t('verified') : t('verifiedSeller')}
     </span>

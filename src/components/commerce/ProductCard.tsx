@@ -12,7 +12,7 @@ export function ProductImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false)
   if (!src) return <div role="img" aria-label={alt} className="grid aspect-square place-items-center bg-soft text-sm text-muted">No image</div>
   return (
-    <div className="relative aspect-square bg-trust">
+    <div className="relative aspect-square bg-trust ring-1 ring-inset ring-primary/10">
       {!loaded ? <Skeleton className="absolute inset-0" /> : null}
       <img
         src={src}
@@ -37,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
       : product.stock > 0)
   const [wishlist, setWishlist] = useState(false)
   return (
-    <article className="glass-panel group relative overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
+    <article className="glass-panel group relative overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30">
       <Link to={`/products/${product.id}`} aria-label={text(product.name)}>
         <ProductImage src={product.image} alt={text(product.name)} />
       </Link>
@@ -46,7 +46,7 @@ export function ProductCard({ product }: { product: Product }) {
         aria-label={wishlist ? 'Remove from saved items' : 'Save item'}
         aria-pressed={wishlist}
         onClick={() => setWishlist((current) => !current)}
-        className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full border border-line bg-surface/95 text-primary shadow-card"
+        className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full border border-white/60 bg-white/70 text-primary shadow-sm backdrop-blur-md"
       >
         <Heart size={18} fill={wishlist ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>

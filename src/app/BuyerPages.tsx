@@ -54,18 +54,18 @@ export function BuyerHome() {
 
   return (
     <div className="space-y-9 animate-fade-in-up">
-      <section className="grid grid-cols-1 gap-6 rounded-card bg-brand p-5 text-on-brand sm:grid-cols-[1.2fr_0.8fr] sm:p-8 relative overflow-hidden">
+      <section className="hero-glass relative grid grid-cols-1 gap-6 overflow-hidden rounded-card bg-brand p-5 text-on-brand sm:grid-cols-[1.2fr_0.8fr] sm:p-8">
         <DoodleCircle className="absolute -top-4 -right-4 text-on-brand/10 animate-doodle-reveal" size={120} />
         <DoodleSparkle className="absolute top-6 right-12 text-accent animate-doodle-reveal" size={20} />
         <div className="self-center">
           <p className="text-sm font-medium text-on-brand/80">{t('tagline')}</p>
           <h1 className="mt-2 max-w-xl font-display text-3xl font-bold leading-tight sm:text-4xl">{t('marketingHeading')}</h1>
           <p className="mt-3 max-w-lg text-sm leading-6 text-on-brand/80">{t('marketingBody')}</p>
-          <form onSubmit={search} className="mt-5 flex max-w-xl gap-2 rounded-control bg-input p-1.5">
+          <form onSubmit={search} className="mt-5 flex max-w-xl gap-2 rounded-control bg-input p-1.5 ring-1 ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_8px_24px_rgba(3,5,31,0.18)]">
             <label htmlFor="home-search" className="sr-only">{t('searchPlaceholder')}</label>
             <Search size={19} className="ml-2 mt-3 shrink-0 text-muted" aria-hidden="true" />
             <input id="home-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('searchPlaceholder')} className="h-10 min-w-0 flex-1 text-sm text-ink outline-none" />
-            <Button type="submit" className="h-10 px-4">{t('explore')}</Button>
+            <Button type="submit" className="h-11 px-4">{t('explore')}</Button>
           </form>
         </div>
         <div className="rounded-card bg-on-brand/10 p-4 sm:p-5">
@@ -90,7 +90,7 @@ export function BuyerHome() {
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {featuredVendors.map((vendor) => (
-            <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-card border border-line bg-surface p-4 shadow-card hover:border-primary/40">
+            <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
               <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
               <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
               {vendor.trustScore != null ? <div className="mt-3"><TrustScore score={vendor.trustScore} /></div> : null}
@@ -101,8 +101,8 @@ export function BuyerHome() {
 
       <section className="grid gap-4 sm:grid-cols-3">
         {categories.slice(0, 3).map((category) => (
-          <Link key={category} to={`/explore?category=${category}`} className="glass-panel flex min-h-24 items-center justify-between rounded-card border border-line bg-surface p-4 hover:bg-soft">
-            <span className="font-semibold"><CategoryName category={category} /></span><ArrowRight size={18} className="text-primary" aria-hidden="true" />
+          <Link key={category} to={`/explore?category=${category}`} className="glass-panel group flex min-h-24 items-center justify-between rounded-2xl border border-line bg-surface p-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-soft">
+            <span className="font-semibold"><CategoryName category={category} /></span><ArrowRight size={18} className="text-primary transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
           </Link>
         ))}
       </section>
@@ -257,7 +257,7 @@ export function ProductPage() {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {availableGrades.map((grade) => (
                     <button key={grade.id} type="button" onClick={() => setSelectedGradeId(grade.id)} aria-pressed={selectedGrade?.id === grade.id}
-                      className={`rounded-card border p-3 text-left transition-colors ${selectedGrade?.id === grade.id ? 'border-primary bg-trust ring-1 ring-primary' : 'border-line bg-surface hover:border-primary/40'}`}>
+                    className={`glass-panel min-h-24 rounded-2xl border p-3 text-left transition-all duration-200 ${selectedGrade?.id === grade.id ? 'border-primary bg-trust ring-1 ring-primary' : 'border-line bg-surface hover:-translate-y-0.5 hover:border-primary/40'}`}>
                       <span className="flex items-start justify-between gap-2"><strong>{grade.name}</strong><strong className="tabular-nums">{formatKes(grade.priceKes)}</strong></span>
                       <span className="mt-1 block text-xs text-muted">{text(grade.description)}</span>
                       <span className="mt-2 block text-xs text-muted">{grade.stock} available · minimum {grade.minimumOrderQuantity}</span>

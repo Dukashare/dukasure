@@ -343,7 +343,7 @@ export function AIAssistant() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="fixed bottom-20 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand shadow-2xl transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6"
+        className={`fixed z-50 grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand shadow-[0_8px_24px_rgba(8,11,49,0.24)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-105 ${user ? 'bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]' : 'bottom-[calc(env(safe-area-inset-bottom)+1rem)]'} right-20 lg:bottom-6 lg:right-6`}
         aria-label={open ? 'Close DUKASURE AI' : 'Open DUKASURE AI'}
       >
         {open ? <X size={22} /> : <Bot size={24} />}

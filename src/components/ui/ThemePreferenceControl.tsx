@@ -12,7 +12,7 @@ export function ThemePreferenceControl() {
   return (
     <label
       title={`${t('themePreference')}: ${selectedLabel}`}
-      className="relative grid h-11 w-11 shrink-0 place-items-center rounded-control border border-control-line bg-surface text-ink hover:bg-soft focus-within:ring-2 focus-within:ring-primary"
+      className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-[var(--glass-control)] text-ink shadow-sm transition hover:-translate-y-0.5 hover:shadow-card focus-within:ring-2 focus-within:ring-primary"
     >
       <Icon size={18} aria-hidden="true" />
       <select

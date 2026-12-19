@@ -38,8 +38,8 @@
   --surface-shadow: rgba(37, 43, 41, 0.06);
   --skeleton-highlight: rgba(255, 255, 255, 0.52);
   --floating-surface: rgba(255, 255, 255, 0.88);
-  --glass-surface: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  --glass-control: color-mix(in srgb, var(--color-input) 92%, transparent);
+  --glass-surface: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  --glass-control: color-mix(in srgb, var(--color-input) 88%, transparent);
 }
 
 html[data-theme="dark"] {
@@ -121,6 +121,7 @@ html[data-theme="dark"] {
     font-family: var(--font-sans);
     color: var(--color-ink);
     background: var(--color-canvas);
+    font-variant-numeric: tabular-nums;
   }
 
   button,
@@ -192,17 +193,23 @@ html.theme-transition body :where(*) {
 
 .glass-panel,
 .glass-header {
-  border-color: color-mix(in srgb, var(--color-line) 82%, transparent);
+  border-color: color-mix(in srgb, var(--color-line) 72%, transparent);
   background: var(--glass-surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px var(--surface-shadow);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 4px 24px -4px rgba(15, 23, 42, 0.06), 0 8px 20px var(--surface-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .desktop-nav-pill {
   background: var(--glass-surface);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  border-color: color-mix(in srgb, var(--color-line) 74%, white 26%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 16px var(--surface-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.hero-glass {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 40px -18px rgba(3, 5, 31, 0.38);
 }
 
 .shopper-menu-backdrop {
@@ -222,12 +229,17 @@ html.theme-transition body :where(*) {
 }
 
 .glass-panel {
-  transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out, background-color 200ms ease-out;
+}
+
+.glass-panel:hover {
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 10px 30px -6px rgba(15, 23, 42, 0.10), 0 8px 20px var(--surface-shadow);
 }
 
 .glass-header {
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px var(--surface-shadow);
+  background: color-mix(in srgb, var(--color-canvas) 76%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--color-brand) 7%, transparent);
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 5px 18px var(--surface-shadow);
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -298,11 +310,11 @@ select {
 /* Tactile buttons */
 .tactile-btn {
   position: relative;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
   border: 1px solid var(--color-line);
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 1px 2px var(--surface-shadow);
 }
-.tactile-btn:hover { transform: translateY(-1px); }
+.tactile-btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--surface-highlight), 0 8px 18px var(--surface-shadow); }
 .tactile-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 var(--surface-highlight); }
 .tactile-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
 
@@ -341,8 +353,8 @@ select {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   background: var(--floating-surface);
-  border-top: 1px solid var(--color-line);
-  box-shadow: 0 -2px 8px var(--surface-shadow);
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 72%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 -4px 18px var(--surface-shadow);
 }
 @supports not (backdrop-filter: blur(12px)) {
   .floating-bar { background: var(--color-surface); }

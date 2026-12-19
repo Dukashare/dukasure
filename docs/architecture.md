@@ -16,7 +16,8 @@ Dukasure is a mobile-first marketplace for Nairobi buyers and sellers. It consis
 | `backend/src/routes/` | `/health`, `/products`, `/orders`, `/users` |
 | `backend/src/auth/` | Firebase ID-token verification and `requireUser` middleware |
 | `backend/src/db/` | PostgreSQL pool, migration runner, migration SQL |
-| `backend/src/server.ts` | Entrypoint: runs migrations, then starts the server |
+| `backend/src/server.ts` | API server entrypoint |
+| `backend/src/db/migrate-cli.ts` | Applies pending migrations before the production server starts |
 | `render.yaml` | Render Blueprint: API web service + private PostgreSQL database |
 
 ## Data flow

@@ -27,7 +27,7 @@ Firebase Analytics initializes when the SDK is supported by the browser and a me
 
 ## Render deployment
 
-The root `render.yaml` defines an API web service and a private Render PostgreSQL database in Singapore. It uses paid plans; review current Render pricing before creating the Blueprint. The API build runs the database migrations before each deploy.
+The root `render.yaml` defines an API web service and a private Render PostgreSQL database in Singapore. It uses paid plans; review current Render pricing before creating the Blueprint. Render runs migrations before each deploy and again at API startup as a fallback; the server does not accept requests until pending migrations finish.
 
 1. Connect this repository to Render and create a Blueprint from `render.yaml`.
 2. Provide `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `WEB_ORIGIN`, and `COHERE_API_KEY` when prompted. Keep credentials only in Render's secret environment variables; never commit them.

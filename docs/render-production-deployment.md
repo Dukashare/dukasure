@@ -1,6 +1,6 @@
 # Render production deployment runbook
 
-The repository Blueprint is `render.yaml`. It provisions one API service and PostgreSQL; the frontend is hosted separately. Current configuration sets `preDeployCommand: npm run migrate`, `startCommand: npm start`, and `/api/v1/health`. API startup no longer runs migrations.
+The repository Blueprint is `render.yaml`. It provisions one API service and PostgreSQL; the frontend is hosted separately. Current configuration sets `preDeployCommand: npm run migrate`, `startCommand: npm start`, and `/api/v1/health`. The `start` script applies pending migrations before launching the API as a fallback if the pre-deploy step was skipped.
 
 ## Required API environment
 
@@ -14,7 +14,7 @@ Set frontend build variable `VITE_API_BASE_URL` to the API origin and Firebase w
 2. Configure Firebase authorized domains and verify service account least privilege. Configure `WEB_ORIGIN` to exactly the production frontend origin.
 3. Configure Cohere only if AI is enabled. Keep Daraja in sandbox until the P0 payment gaps in [payment integrity](payment-and-escrow-integrity.md) close.
 4. Review the pending migration list and backup the database. Migration 010 will fail if duplicate non-null checkout IDs exist; reconcile them before deploying.
-5. Deploy and confirm the single predeploy migration completes before the new API release. If it fails, stop rollout and follow [rollback](#rollback).
+5. Deploy and confirm the pre-deploy migration completes. The start script also checks/applies pending migrations before opening the API port; if either migration step fails, the new server does not start. If it fails, stop rollout and follow [rollback](#rollback).
 6. Verify health, Firebase sign-in, public catalogue, buyer-owned orders, AI outage behavior, and provider sandbox flows. Do not make a real payment as a smoke test.
 
 ## Rollback

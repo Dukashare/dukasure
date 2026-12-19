@@ -25,23 +25,25 @@ Both routes query PostgreSQL via `pool.query`:
 
 A `500` on both, at the same time, indicates the database is unreachable or the expected tables are missing.
 
-### Root cause (fixed)
+### Root cause and code fix
 
-Migrations ran only as `render.yaml`'s `preDeployCommand` (build time), and the server (`startCommand`) never ran them. If the database wasn't ready when `preDeploy` executed, the tables from `001_initial_schema.sql` and `002_vendor_profile.sql` were absent, so every `pool.query` returned a `500`.
+The PostgreSQL log `column oi.product_grade_id does not exist` confirms that the deployed database did not have migration 011's order-grade columns. The API's connectivity-only health check still passed, allowing requests to fail with `500`.
 
-### Fix
-
-- `backend/src/db/migrate.ts` — extracted an idempotent `runMigrations()` that does not close the pool; the original CLI `migrate()` wrapper remains for `npm run db:migrate`.
-- `backend/src/server.ts` — `await runMigrations()` now runs before `app.listen`, so every deploy/start self-heals the schema.
+The production `start` script now runs the compiled migration CLI before starting the API. Render's `preDeployCommand` remains in place; startup is a fallback and fails closed if a pending migration cannot be applied. Migrations use a transaction and advisory lock, and the migration history prevents already-applied migrations from running again.
 
 ### Verify after redeploy
 
 ```sh
 curl https://dukasure.onrender.com/api/v1/health
 # expected: {"status":"ok","database":"connected"}
+
+# In PostgreSQL, also verify the migration and column:
+SELECT name FROM schema_migrations WHERE name = '011_product_quality_grading.sql';
+SELECT column_name FROM information_schema.columns
+WHERE table_name = 'order_items' AND column_name = 'product_grade_id';
 ```
 
-If `500` persists, confirm on Render that `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and `WEB_ORIGIN` are set for the `dukasure-api` service.
+Health only confirms database connectivity. Also retry the catalogue and an authenticated orders request. If `500` persists, inspect the logged PostgreSQL error code and confirm `DATABASE_URL` points to the intended database.
 
 ## 3. "Talisman extension has not been configured yet" from `page.js`
 

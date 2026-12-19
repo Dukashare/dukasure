@@ -70,7 +70,7 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
         ) : null}
         {product.gradingEnabled ? (
-          <Link to={`/products/${product.id}`} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-3 text-sm font-semibold text-white">Choose a grade</Link>
+          <Link to={`/products/${product.id}`} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-control bg-brand px-3 text-sm font-semibold text-on-brand">Choose a grade</Link>
         ) : quantity ? (
           <div className="mt-3 flex h-11 items-center justify-between rounded-control border border-line bg-canvas px-1" aria-label={`Quantity ${quantity}`}>
             <button type="button" aria-label="Decrease quantity" onClick={() => quantity <= 1 ? undefined : setCartQuantity(product.id, quantity - 1)} disabled={quantity <= 1} className="grid h-9 w-9 place-items-center rounded-control text-primary disabled:opacity-40"><Minus size={16} /></button>
@@ -78,7 +78,7 @@ export function ProductCard({ product }: { product: Product }) {
             <button type="button" aria-label="Increase quantity" onClick={() => setCartQuantity(product.id, quantity + 1)} disabled={quantity >= product.stock} className="grid h-9 w-9 place-items-center rounded-control text-primary disabled:opacity-40"><Plus size={16} /></button>
           </div>
         ) : (
-          <button type="button" onClick={() => addToCart(product.id)} disabled={!available} className="tactile-btn mt-3 h-11 w-full rounded-control bg-primary px-3 text-sm font-semibold text-white disabled:opacity-40">
+          <button type="button" onClick={() => addToCart(product.id)} disabled={!available} className="tactile-btn mt-3 h-11 w-full rounded-control bg-brand px-3 text-sm font-semibold text-on-brand disabled:opacity-40">
             Add to cart
           </button>
         )}

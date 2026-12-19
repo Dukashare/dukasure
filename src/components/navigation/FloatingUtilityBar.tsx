@@ -22,7 +22,7 @@ export function FloatingUtilityBar() {
           <NavLink to="/cart" className={({ isActive }) => `relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-primary' : 'text-muted'}`}>
             <span className="relative">
               <ShoppingBag size={20} />
-              {cartCount ? <span className="cart-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">{cartCount}</span> : null}
+              {cartCount ? <span className="cart-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-on-brand">{cartCount}</span> : null}
             </span>
             Cart
           </NavLink>

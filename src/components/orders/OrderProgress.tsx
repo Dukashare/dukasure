@@ -44,14 +44,14 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
               <span
                 className={cn(
                   'grid h-7 w-7 place-items-center rounded-full text-xs font-semibold tabular-nums',
-                  done && 'bg-primary text-white',
+                  done && 'bg-brand text-on-brand',
                   active && 'bg-accent text-ink',
                   !done && !active && 'border border-line bg-surface text-muted',
                 )}
               >
                 {index + 1}
               </span>
-              {!last ? <span className={cn('mt-1 w-px flex-1', done ? 'bg-primary' : 'bg-line')} /> : null}
+              {!last ? <span className={cn('mt-1 w-px flex-1', done ? 'bg-brand' : 'bg-line')} /> : null}
             </div>
             <div className={cn(!last && 'pb-5')}>
               <p className="font-medium">{t(step)}</p>

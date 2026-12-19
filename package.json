@@ -10,7 +10,7 @@
     "api:dev": "npm --prefix backend run dev",
     "api:build": "npm --prefix backend run build",
     "db:migrate": "npm --prefix backend run migrate",
-    "test": "node --experimental-strip-types --test src/domain/orderState.test.ts"
+    "test": "node --experimental-strip-types --test src/domain/orderState.test.ts src/lib/theme.test.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

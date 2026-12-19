@@ -71,7 +71,7 @@ function VendorProfileRequired() {
     <Panel>
       <h2 className="font-display text-lg font-bold">Set up your vendor profile</h2>
       <p className="mt-2 text-sm text-muted">Create your business profile before managing listings, orders, or earnings.</p>
-      <Link to="/vendor/account" className="mt-4 inline-flex min-h-11 items-center rounded-control bg-primary px-4 font-semibold text-white">Create vendor profile</Link>
+      <Link to="/vendor/account" className="mt-4 inline-flex min-h-11 items-center rounded-control bg-brand px-4 font-semibold text-on-brand">Create vendor profile</Link>
     </Panel>
   )
 }

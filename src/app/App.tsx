@@ -22,6 +22,7 @@ import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
 import { AIAssistant } from '@/components/ai/AIAssistant'
+import { ThemePreferenceControl } from '@/components/ui/ThemePreferenceControl'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -87,13 +88,13 @@ function AppFrame() {
             {t('searchPlaceholder')}
           </Link>
           {!isVendorArea && role === 'vendor' ? (
-            <Link to="/vendor" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-white sm:inline-flex" aria-label="Open vendor dashboard">
+            <Link to="/vendor" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-brand px-3 text-sm font-semibold text-on-brand sm:inline-flex" aria-label="Open vendor dashboard">
               <Store size={17} aria-hidden="true" />
               Vendor dashboard
             </Link>
           ) : null}
           {!isAdminArea && role === 'operations' ? (
-            <Link to="/admin" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-white sm:inline-flex" aria-label="Open admin dashboard">
+            <Link to="/admin" className="tactile-btn hidden h-11 items-center gap-2 rounded-control bg-brand px-3 text-sm font-semibold text-on-brand sm:inline-flex" aria-label="Open admin dashboard">
               <ShieldCheck size={17} aria-hidden="true" />
               Admin dashboard
             </Link>
@@ -110,8 +111,9 @@ function AppFrame() {
           ) : null}
           <button type="button" onClick={() => setCartOpen(true)} aria-label={`${t('cart')}: ${cartCount}`} className="relative grid h-11 w-11 place-items-center rounded-control border border-line text-ink hover:bg-soft">
             <ShoppingBag size={19} aria-hidden="true" />
-            {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{cartCount}</span> : null}
+            {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
+          <ThemePreferenceControl />
           {!authLoading && !user ? (
             <Link to="/sign-in" aria-label={t('signIn')} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:h-11 sm:border sm:border-line sm:px-3">
               <LogIn size={17} aria-hidden="true" />
@@ -122,7 +124,7 @@ function AppFrame() {
             aria-label={t('language')}
             value={locale}
             onChange={(event) => setLocale(event.target.value as 'en' | 'sw')}
-            className="h-10 w-12 rounded-control border border-line bg-surface px-1 text-[11px] font-medium sm:h-11 sm:text-xs"
+            className="h-10 w-12 rounded-control border border-line bg-input px-1 text-[11px] font-medium sm:h-11 sm:text-xs"
           >
             <option value="en">EN</option>
             <option value="sw">SW</option>
@@ -146,7 +148,7 @@ function AppFrame() {
               ['/vendor/earnings', 'Earnings'],
               ['/vendor/account', 'Account'],
             ].map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === '/vendor'} className={({ isActive }) => `min-h-11 shrink-0 rounded-control px-3 py-2 text-sm font-medium ${isActive ? 'bg-primary text-white' : 'border border-line bg-surface text-muted hover:text-primary'}`}>{label}</NavLink>
+              <NavLink key={to} to={to} end={to === '/vendor'} className={({ isActive }) => `min-h-11 shrink-0 rounded-control px-3 py-2 text-sm font-medium ${isActive ? 'bg-brand text-on-brand' : 'border border-line bg-surface text-muted hover:text-primary'}`}>{label}</NavLink>
             ))}
           </nav>
         ) : null}

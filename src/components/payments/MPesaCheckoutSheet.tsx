@@ -99,7 +99,7 @@ export function MPesaCheckoutSheet({
 
   const step = status === 'idle' ? 0 : status === 'request_sent' ? 1 : status === 'check_phone' ? 2 : status === 'verifying' || status === 'unknown' ? 3 : 4
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-primary/35 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="mpesa-title">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/35 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="mpesa-title">
       <section className="paper-surface max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-card">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -109,7 +109,7 @@ export function MPesaCheckoutSheet({
           <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-control border border-line text-muted" aria-label="Close payment sheet">X</button>
         </div>
         <div className="mt-5 flex gap-1" aria-label={`Payment progress, step ${step} of 4`}>
-          {[1, 2, 3, 4].map((item) => <span key={item} className={`h-1 flex-1 rounded-full ${item <= step ? 'bg-primary' : 'bg-line'}`} />)}
+          {[1, 2, 3, 4].map((item) => <span key={item} className={`h-1 flex-1 rounded-full ${item <= step ? 'bg-brand' : 'bg-line'}`} />)}
         </div>
         {status === 'idle' || status === 'failed' ? (
           <form onSubmit={submit} className="mt-5">

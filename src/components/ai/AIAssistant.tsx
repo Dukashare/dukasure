@@ -181,7 +181,7 @@ export function AIAssistant() {
           className="fixed inset-0 z-50 flex flex-col bg-surface sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[620px] sm:max-h-[calc(100dvh-7rem)] sm:w-[390px] sm:rounded-card sm:border sm:border-line sm:shadow-2xl"
         >
           <header className="flex min-h-16 items-center gap-3 border-b border-line px-4">
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-white"><Bot size={20} /></div>
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand"><Bot size={20} /></div>
             <div className="min-w-0 flex-1">
               <h2 className="font-display font-bold">DUKASURE AI</h2>
               <p className="truncate text-xs text-muted">Marketplace assistant</p>
@@ -208,7 +208,7 @@ export function AIAssistant() {
             <div className="space-y-3">
               {messages.map((message) => (
                 <div key={message.id} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[88%] rounded-card px-3 py-2.5 text-sm leading-5 ${message.role === 'user' ? 'bg-primary text-white' : 'border border-line bg-canvas text-ink'}`}>
+                  <div className={`max-w-[88%] rounded-card px-3 py-2.5 text-sm leading-5 ${message.role === 'user' ? 'bg-brand text-on-brand' : 'border border-line bg-canvas text-ink'}`}>
                     {message.role === 'assistant' ? <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-primary">DUKASURE AI</span> : null}
                     <p className="whitespace-pre-wrap">{message.content}</p>
                     {message.products?.length ? (
@@ -273,7 +273,7 @@ export function AIAssistant() {
               placeholder="Ask DUKASURE AI..."
               className="h-12 min-w-0 flex-1 rounded-control border border-line bg-canvas px-3 text-sm"
             />
-            <button type="submit" disabled={loading || !input.trim()} className="grid h-12 w-12 shrink-0 place-items-center rounded-control bg-primary text-white disabled:opacity-50" aria-label="Send message"><Send size={18} /></button>
+            <button type="submit" disabled={loading || !input.trim()} className="grid h-12 w-12 shrink-0 place-items-center rounded-control bg-brand text-on-brand disabled:opacity-50" aria-label="Send message"><Send size={18} /></button>
           </form>
         </section>
       ) : null}
@@ -281,7 +281,7 @@ export function AIAssistant() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="fixed bottom-20 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-2xl transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6"
+        className="fixed bottom-20 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand shadow-2xl transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6"
         aria-label={open ? 'Close DUKASURE AI' : 'Open DUKASURE AI'}
       >
         {open ? <X size={22} /> : <Bot size={24} />}

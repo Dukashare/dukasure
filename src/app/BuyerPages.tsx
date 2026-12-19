@@ -54,23 +54,23 @@ export function BuyerHome() {
 
   return (
     <div className="space-y-9 animate-fade-in-up">
-      <section className="grid grid-cols-1 gap-6 rounded-card bg-primary p-5 text-white sm:grid-cols-[1.2fr_0.8fr] sm:p-8 relative overflow-hidden">
-        <DoodleCircle className="absolute -top-4 -right-4 text-white/10 animate-doodle-reveal" size={120} />
+      <section className="grid grid-cols-1 gap-6 rounded-card bg-brand p-5 text-on-brand sm:grid-cols-[1.2fr_0.8fr] sm:p-8 relative overflow-hidden">
+        <DoodleCircle className="absolute -top-4 -right-4 text-on-brand/10 animate-doodle-reveal" size={120} />
         <DoodleSparkle className="absolute top-6 right-12 text-accent animate-doodle-reveal" size={20} />
         <div className="self-center">
-          <p className="text-sm font-medium text-white/80">{t('tagline')}</p>
+          <p className="text-sm font-medium text-on-brand/80">{t('tagline')}</p>
           <h1 className="mt-2 max-w-xl font-display text-3xl font-bold leading-tight sm:text-4xl">{t('marketingHeading')}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-white/80">{t('marketingBody')}</p>
-          <form onSubmit={search} className="mt-5 flex max-w-xl gap-2 rounded-control bg-white p-1.5">
+          <p className="mt-3 max-w-lg text-sm leading-6 text-on-brand/80">{t('marketingBody')}</p>
+          <form onSubmit={search} className="mt-5 flex max-w-xl gap-2 rounded-control bg-input p-1.5">
             <label htmlFor="home-search" className="sr-only">{t('searchPlaceholder')}</label>
             <Search size={19} className="ml-2 mt-3 shrink-0 text-muted" aria-hidden="true" />
             <input id="home-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('searchPlaceholder')} className="h-10 min-w-0 flex-1 text-sm text-ink outline-none" />
             <Button type="submit" className="h-10 px-4">{t('explore')}</Button>
           </form>
         </div>
-        <div className="rounded-card bg-white/10 p-4 sm:p-5">
+        <div className="rounded-card bg-on-brand/10 p-4 sm:p-5">
           <p className="font-semibold">{t('orderPaymentUnavailable')}</p>
-          <p className="mt-3 text-sm leading-6 text-white/80">{t('orderPaymentUnavailableBody')}</p>
+          <p className="mt-3 text-sm leading-6 text-on-brand/80">{t('orderPaymentUnavailableBody')}</p>
           <Link to="/explore" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Explore the marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
       </section>
@@ -277,7 +277,7 @@ export function ProductPage() {
                 <div className="mt-3"><VariantMOQSelector stock={Math.min(selectedGrade.stock, 100)} moq={selectedGrade.minimumOrderQuantity} quantity={gradeQuantity} unitKes={selectedGrade.priceKes} onQuantityChange={setGradeQuantity} /></div>
               </> : null}
             </section>
-          ) : <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-amber-800' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>}
+          ) : <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-warning' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>}
           <Link to={`/vendors/${vendor.id}`} className="mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
             <span className="text-xs text-muted">{t('vendor')}</span>
             <span className="mt-1 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
@@ -697,7 +697,7 @@ export function ProfilePage() {
           <Panel>
             <h2 className="font-display text-lg font-bold">Vendor tools</h2>
             <p className="mt-2 text-sm leading-6 text-muted">Manage listings, orders, earnings, and verification.</p>
-            <Link to="/vendor" className="tactile-btn mt-4 flex h-[52px] items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-white">
+            <Link to="/vendor" className="tactile-btn mt-4 flex h-[52px] items-center justify-center gap-2 rounded-control bg-brand px-4 text-sm font-semibold text-on-brand">
               Open vendor dashboard
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
@@ -851,8 +851,8 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
             <Button variant="secondary" className="w-full" disabled={!configured || loading || busy} onClick={googleSignIn}>{t('continueWithGoogle')}</Button>
             <div className="my-4 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('orContinueWithEmail')}<span className="h-px flex-1 bg-line" /></div>
             <div className="mb-4 flex gap-2">
-              <button type="button" onClick={() => setSelectedRole('buyer')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'buyer' ? 'border-primary bg-primary text-white' : 'border-line text-ink'}`}>Buyer</button>
-              <button type="button" onClick={() => setSelectedRole('vendor')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'vendor' ? 'border-primary bg-primary text-white' : 'border-line text-ink'}`}>Seller</button>
+              <button type="button" onClick={() => setSelectedRole('buyer')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'buyer' ? 'border-brand bg-brand text-on-brand' : 'border-line text-ink'}`}>Buyer</button>
+              <button type="button" onClick={() => setSelectedRole('vendor')} className={`flex-1 rounded-control border px-3 py-2 text-sm font-medium ${selectedRole === 'vendor' ? 'border-brand bg-brand text-on-brand' : 'border-line text-ink'}`}>Seller</button>
             </div>
             <form onSubmit={submit} className="space-y-4">
               {mode === 'register' ? <TextField id="auth-name" label={t('fullName')} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required disabled={!configured || busy} /> : null}

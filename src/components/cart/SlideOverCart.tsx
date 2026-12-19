@@ -16,7 +16,7 @@ export function SlideOverCart({ open, onClose }: { open: boolean; onClose: () =>
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Shopping cart">
-      <button type="button" aria-label="Close cart" onClick={onClose} className="absolute inset-0 bg-primary/35" />
+      <button type="button" aria-label="Close cart" onClick={onClose} className="absolute inset-0 bg-overlay/35" />
       <aside className="absolute right-0 top-0 flex h-dvh w-full max-w-md flex-col bg-surface shadow-card">
         <header className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 className="font-display text-lg font-bold">Cart</h2>
@@ -50,7 +50,7 @@ export function SlideOverCart({ open, onClose }: { open: boolean; onClose: () =>
             <div className="flex justify-between text-sm"><span>Subtotal</span><span className="tabular-nums">{formatKes(subtotal)}</span></div>
             <div className="mt-2 flex justify-between text-sm"><span>Delivery</span><span className="tabular-nums">{formatKes(deliveryKes)}</span></div>
             <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold"><span>Total</span><span className="tabular-nums">{formatKes(subtotal + deliveryKes)}</span></div>
-            {unavailableGrade ? <p className="mt-4 text-sm text-alert-ink">Remove unavailable grades before checkout.</p> : <Link to="/checkout" onClick={onClose} className="tactile-btn mt-4 flex h-[52px] w-full items-center justify-center rounded-control bg-primary px-4 font-semibold text-white">Checkout with M-Pesa</Link>}
+            {unavailableGrade ? <p className="mt-4 text-sm text-alert-ink">Remove unavailable grades before checkout.</p> : <Link to="/checkout" onClick={onClose} className="tactile-btn mt-4 flex h-[52px] w-full items-center justify-center rounded-control bg-brand px-4 font-semibold text-on-brand">Checkout with M-Pesa</Link>}
           </footer>
         ) : null}
       </aside>

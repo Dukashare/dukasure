@@ -56,17 +56,17 @@ export function StatePill({ children, tone = 'neutral' }: {
 }) {
   const tones = {
     neutral: 'bg-soft text-muted',
-    success: 'bg-trust text-primary',
-    warning: 'bg-amber-50 text-amber-800',
+    success: 'bg-success-surface text-success',
+    warning: 'bg-warning-surface text-warning',
     error: 'bg-alert text-alert-ink',
-    info: 'bg-blue-50 text-blue-800',
+    info: 'bg-info-surface text-info',
   }
   return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium', tones[tone])}>{children}</span>
 }
 
 export function DemoNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-control border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-950">
+    <div className="flex items-start gap-2 rounded-control border border-warning bg-warning-surface px-3 py-2.5 text-xs leading-5 text-warning">
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <p>{children}</p>
     </div>

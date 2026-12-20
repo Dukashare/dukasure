@@ -243,7 +243,7 @@ export function VendorOrdersPage() {
     }
   }
 
-  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading orders...</p>
+  if (loading) return <div role="status" aria-label="Loading vendor orders" className="space-y-3">{Array.from({ length: 3 }, (_, index) => <div key={index} className="glass-skeleton-card p-5"><Skeleton className="h-5 w-2/5 rounded" /><Skeleton className="mt-4 h-4 w-3/5 rounded" /><Skeleton className="mt-5 h-10 w-full rounded-control" /></div>)}</div>
   if (loadError) return <p className="p-6 text-center text-sm text-alert-ink">{loadError}</p>
   if (profileMissing) return <VendorProfileRequired />
 

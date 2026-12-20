@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, BadgeCheck, CircleDollarSign, ClipboardCheck, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Banner, EmptyState } from '@/components/ui/Feedback'
+import { Banner, EmptyState, Skeleton } from '@/components/ui/Feedback'
 import { TextField } from '@/components/ui/Field'
 import { getVendor } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
@@ -22,8 +22,9 @@ function paymentState(status: string, t: ReturnType<typeof useT>) {
 }
 
 export function AdminOverviewPage() {
-  const { orders, vendors } = useApp()
+  const { orders, vendors, ordersLoading } = useApp()
   const t = useT()
+  if (ordersLoading) return <div role="status" aria-label="Loading operations dashboard" className="space-y-5"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="glass-skeleton-card p-4"><Skeleton className="h-4 w-2/3 rounded" /><Skeleton className="mt-3 h-7 w-1/2 rounded" /><Skeleton className="mt-3 h-3 w-4/5 rounded" /></div>)}</div><div className="grid gap-4 lg:grid-cols-2">{[0, 1].map((item) => <div key={item} className="glass-skeleton-card h-64 p-5"><Skeleton className="h-5 w-1/3 rounded" /><Skeleton className="mt-6 h-12 w-full rounded" /><Skeleton className="mt-3 h-12 w-full rounded" /></div>)}</div></div>
   const pendingVendors = Object.values(vendors).filter((vendor) => ['pending', 'unverified'].includes(vendor.status)).length
   const held = orders.filter((order) => !['pending_payment', 'cancelled', 'released', 'refunded'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0)
   const disputed = orders.filter((order) => order.status === 'disputed').length
@@ -305,8 +306,9 @@ export function AdminDisputesPage() {
       <div className="mb-4"><DemoNotice>Dispute resolution is disabled because provider-confirmed refunds and vendor payouts are not integrated. No funds will be represented as moved from this preview.</DemoNotice></div>
       {error ? <Banner tone="alert">{error}</Banner> : null}
       {disputes.length ? <div className="space-y-4">{disputes.map((order) => <Panel key={order.id}>
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{order.address.name} · {formatKes(order.amountKes)}</p></div><StatePill tone="error">{order.status}</StatePill></div>
-        <div className="mt-3 rounded-control bg-alert p-3 text-sm"><p className="font-medium">{order.disputeReason?.split(':')[0] ?? 'Reported issue'}</p><p className="mt-1 text-muted">{order.disputeReason?.split(':').slice(1).join(':').trim() || 'No extra details supplied.'}</p></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display font-bold">{order.id}</h2><p className="mt-1 text-sm text-muted">{order.address.name} · {formatKes(order.amountKes)}</p></div><StatePill tone="warning">Submitted</StatePill></div>
+        <div className="mt-3 rounded-control border border-[#D49B2A]/35 bg-[#D49B2A]/10 p-3 text-sm text-gold-ink"><p className="font-medium">{order.disputeReason?.split(':')[0] ?? 'Reported issue'}</p><p className="mt-1">{order.disputeReason?.split(':').slice(1).join(':').trim() || 'No extra details supplied.'}</p></div>
+        <p className="mt-3 text-sm font-medium">Next action: Operations review. No seller-response deadline is configured in the current workflow.</p>
         <p className="mt-3 text-xs text-muted">Opened: {date(order.audit.at(-1)?.at ?? order.createdAt)} · Target resolution: 48 hours</p>
         <label className="mt-4 block"><span className="mb-2 block text-sm font-medium">Resolution explanation (required)</span><textarea rows={3} minLength={10} value={notes[order.id] ?? ''} onChange={(event) => setNotes((prev) => ({ ...prev, [order.id]: event.target.value }))} className="w-full rounded-control border border-line bg-surface p-3" placeholder="Summarize evidence reviewed and why this outcome is fair." /></label>
         <div className="mt-3 flex flex-wrap gap-2"><Button disabled variant="secondary" onClick={() => resolve(order.id, 'buyer')}>{'Refund buyer'}</Button><Button disabled onClick={() => resolve(order.id, 'vendor')}>{'Release to vendor'}</Button></div>

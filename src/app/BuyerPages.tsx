@@ -91,13 +91,17 @@ export function BuyerHome() {
           <Link to="/explore" className="text-sm font-medium text-primary underline">{t('seeAll')}</Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          {catalogLoading && !Object.keys(vendorProfiles).length ? Array.from({ length: 3 }, (_, index) => <div key={index} className="glass-skeleton-card p-4"><Skeleton className="h-5 w-3/5 rounded" /><Skeleton className="mt-3 h-4 w-2/5 rounded" /><Skeleton className="mt-5 h-12 w-full rounded" /></div>) : featuredVendors.map((vendor) => (
-            <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
+          {catalogLoading && !Object.keys(vendorProfiles).length ? Array.from({ length: 3 }, (_, index) => <div key={index} className="glass-skeleton-card p-4"><Skeleton className="h-5 w-3/5 rounded" /><Skeleton className="mt-3 h-4 w-2/5 rounded" /><Skeleton className="mt-5 h-12 w-full rounded" /></div>) : featuredVendors.map((vendor) => {
+            const ratedProducts = products.filter((product) => product.vendorId === vendor.id && product.reviewCount > 0)
+            const ratingCount = ratedProducts.reduce((sum, product) => sum + product.reviewCount, 0)
+            const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
+            return <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
               <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
+              {averageRating !== null ? <p className="mt-3 inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2.5 py-1 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} <span className="font-normal">· {ratingCount} {t('reviews').toLocaleLowerCase()}</span></p> : null}
               <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
               {vendor.trustScore != null ? <div className="mt-3"><TrustScore score={vendor.trustScore} /></div> : null}
             </Link>
-          ))}
+          })}
         </div>
       </section>
 
@@ -127,7 +131,7 @@ export function ExplorePage() {
   const [inStockOnly, setInStockOnly] = useState(false)
   const filtered = products.filter((product) => {
     const vendor = vendorProfiles[product.vendorId]
-    if (listings[product.id]?.status !== 'approved' || vendors[product.vendorId]?.status !== 'verified') return false
+    if (listings[product.id]?.status !== 'approved') return false
     const needle = query.trim().toLocaleLowerCase()
     const matchesText = !needle || `${text(product.name)} ${text(product.description)} ${vendor?.name ?? ''}`.toLocaleLowerCase().includes(needle)
     const availableGrades = (product.qualityGrades ?? []).filter((grade) => grade.stock > 0)
@@ -157,7 +161,7 @@ export function ExplorePage() {
     return Number(b.popular) - Number(a.popular)
   }), [filtered, products, sort])
 
-  const activeFilterCount = [Boolean(query.trim()), Boolean(category), Boolean(maxPrice), Boolean(gradeFilter), !verifiedOnly, inStockOnly].filter(Boolean).length
+  const activeFilterCount = [Boolean(query.trim()), Boolean(category), Boolean(maxPrice), Boolean(gradeFilter), verifiedOnly, inStockOnly].filter(Boolean).length
 
   function clearFilters() {
     setQuery('')
@@ -340,6 +344,9 @@ export function VendorProfilePage() {
   if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
   const verified = states[vendor.id]?.status === 'verified'
   const listings = products.filter((product) => product.vendorId === vendor.id && product.id)
+  const ratedProducts = listings.filter((product) => product.reviewCount > 0)
+  const ratingCount = ratedProducts.reduce((sum, product) => sum + product.reviewCount, 0)
+  const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
   return (
     <div>
       <PageTitle title={vendor.name} description={text(vendor.bio)} />
@@ -347,6 +354,7 @@ export function VendorProfilePage() {
         <Panel>
           <div className="flex flex-wrap items-center gap-3">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
           {vendor.city ? <p className="mt-5 text-sm text-muted">{vendor.city}</p> : null}
+          <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-line bg-[var(--glass-control)] px-3 py-1.5 text-xs font-medium">{listings.length} {t('sellerListings').toLocaleLowerCase()}</span>{averageRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-3 py-1.5 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} · {ratingCount} {t('reviews').toLocaleLowerCase()}</span> : null}</div>
           {!verified ? <Banner tone="alert" title={t('pendingReview')}>{states[vendor.id]?.note || 'Identity and business details are still being reviewed.'}</Banner> : null}
         </Panel>
       </div>

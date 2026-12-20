@@ -5,7 +5,8 @@ export function formatKes(amount: number) {
 }
 
 export function formatWhen(iso: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === 'sw' ? 'sw-KE' : 'en-KE', {
+  const intlLocale: Record<Locale, string> = { en: 'en-KE', sw: 'sw-KE', es: 'es', fr: 'fr', it: 'it', pt: 'pt', de: 'de', ar: 'ar', hi: 'hi', zh: 'zh-CN', ja: 'ja' }
+  return new Intl.DateTimeFormat(intlLocale[locale], {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

@@ -14,6 +14,7 @@ import { formatKes, formatPhone, isKePhone } from '@/lib/format'
 import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { useAuth } from '@/store/AuthState'
 import type { MessageKey } from '@/locales'
+import { localeOptions, type Locale } from '@/locales'
 import { PageTitle, Panel, StatePill, useDateFormatter } from '@/app/shared'
 import { MPesaCheckoutSheet } from '@/components/payments/MPesaCheckoutSheet'
 import { OrderParcelTracker } from '@/components/orders/OrderParcelTracker'
@@ -122,6 +123,7 @@ export function ExplorePage() {
   const [sort, setSort] = useState('relevance')
   const [maxPrice, setMaxPrice] = useState('')
   const [gradeFilter, setGradeFilter] = useState('')
+  const [inStockOnly, setInStockOnly] = useState(false)
   const filtered = products.filter((product) => {
     const vendor = vendorProfiles[product.vendorId]
     if (!isProductAvailable(product, listings, vendors)) return false
@@ -134,6 +136,7 @@ export function ExplorePage() {
     return matchesText
       && (!category || product.category === category)
       && (!verifiedOnly || vendors[product.vendorId]?.status === 'verified')
+      && (!inStockOnly || (product.gradingEnabled ? availableGrades.length > 0 : product.stock > 0))
       && (product.gradingEnabled
         ? matchingGrades.length > 0
         : (!gradeFilter && (!maxPrice || product.priceKes <= Number(maxPrice))))
@@ -148,8 +151,22 @@ export function ExplorePage() {
     if (sort === 'price-low') return Math.min(...pricesForSort(a)) - Math.min(...pricesForSort(b))
     if (sort === 'price-high') return Math.max(...pricesForSort(b)) - Math.max(...pricesForSort(a))
     if (sort === 'newest') return products.indexOf(b) - products.indexOf(a)
+    if (sort === 'rating') return b.rating - a.rating || b.reviewCount - a.reviewCount
+    if (sort === 'popular') return Number(b.popular) - Number(a.popular) || b.reviewCount - a.reviewCount
     return Number(b.popular) - Number(a.popular)
   }), [filtered, products, sort])
+
+  const activeFilterCount = [Boolean(query.trim()), Boolean(category), Boolean(maxPrice), Boolean(gradeFilter), !verifiedOnly, inStockOnly].filter(Boolean).length
+
+  function clearFilters() {
+    setQuery('')
+    setMaxPrice('')
+    setGradeFilter('')
+    setVerifiedOnly(false)
+    setInStockOnly(false)
+    selectCategory('')
+    setSort('relevance')
+  }
 
   function selectCategory(next: string) {
     setCategory(next)
@@ -173,14 +190,19 @@ export function ExplorePage() {
         ))}
       </div>
       <Panel className="mb-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{t('quickFilters')}</h2><button type="button" onClick={clearFilters} className="min-h-10 px-2 text-sm font-medium text-primary underline">{t('clearFilters')} {activeFilterCount ? `(${activeFilterCount})` : ''}</button></div>
+        <div className="mb-4 flex flex-wrap gap-2" aria-label={t('quickPrice')}>
+          {[['', 'anyPrice'], ['1000', 'under1000'], ['5000', 'under5000']].map(([value, label]) => <button key={value || 'all'} type="button" aria-pressed={maxPrice === value} onClick={() => setMaxPrice(value)} className={`min-h-10 rounded-full border px-3 text-xs font-semibold transition ${maxPrice === value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted hover:text-primary'}`}>{t(label as MessageKey)}</button>)}
+        </div>
+        <div className="mb-4 flex flex-wrap items-center gap-2" aria-label={t('sortBy')}><span className="mr-1 text-xs font-semibold text-muted">{t('sortBy')}:</span>{[['relevance', 'relevance'], ['popular', 'popular'], ['rating', 'topRated'], ['newest', 'newest'], ['price-low', 'priceLowToHigh']].map(([value, label]) => <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${sort === value ? 'border-brand bg-trust text-primary' : 'border-line text-muted hover:text-primary'}`}>{t(label as MessageKey)}</button>)}</div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <TextField id="explore-search" label={t('searchPrompt')} placeholder={t('searchPlaceholder')} value={query} onChange={(event) => setQuery(event.target.value)} />
-          <label className="block"><span className="mb-2 block text-sm font-medium">{t('category')}</span><select value={category} onChange={(event) => setCategory(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">{t('allCategories')}</option>{categories.map((item) => <option key={item} value={item}>{text({ en: item === 'home' ? 'Home' : item[0].toUpperCase() + item.slice(1), sw: item === 'home' ? 'Nyumba' : item })}</option>)}</select></label>
+          <label className="block"><span className="mb-2 block text-sm font-medium">{t('category')}</span><select value={category} onChange={(event) => selectCategory(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">{t('allCategories')}</option>{categories.map((item) => <option key={item} value={item}>{text({ en: item === 'home' ? 'Home' : item[0].toUpperCase() + item.slice(1), sw: item === 'home' ? 'Nyumba' : item })}</option>)}</select></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('maxPrice')}</span><input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={t('anyPrice')} className="h-[52px] w-full rounded-control border border-line bg-surface px-4" /></label>
-          <label className="block"><span className="mb-2 block text-sm font-medium">{t('sortBy')}</span><select value={sort} onChange={(event) => setSort(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="relevance">{t('relevance')}</option><option value="newest">{t('newest')}</option><option value="price-low">{t('priceLowToHigh')}</option><option value="price-high">{t('priceHighToLow')}</option></select></label>
+          <label className="block"><span className="mb-2 block text-sm font-medium">{t('sortBy')}</span><select value={sort} onChange={(event) => setSort(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="relevance">{t('relevance')}</option><option value="popular">{t('popular')}</option><option value="rating">{t('topRated')}</option><option value="newest">{t('newest')}</option><option value="price-low">{t('priceLowToHigh')}</option><option value="price-high">{t('priceHighToLow')}</option></select></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">Quality grade</span><select value={gradeFilter} onChange={(event) => setGradeFilter(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">All grades</option>{[...new Set(products.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.stock > 0).map((grade) => grade.name)))].map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
         </div>
-        <label className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('verifiedOnly')}</label>
+        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1"><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('verifiedOnly')}</label><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={inStockOnly} onChange={(event) => setInStockOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('inStockOnly')}</label></div>
       </Panel>
       <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t('results')} <span className="font-normal text-muted">({sorted.length})</span></h2></div>
       <ProductGrid items={sorted} />
@@ -700,7 +722,7 @@ export function ProfilePage() {
           {message ? <p className="mt-2 text-sm text-primary">{message}</p> : null}
           {error ? <p role="alert" className="mt-2 text-sm text-alert-ink">{error}</p> : null}
         </Panel>
-        <Panel><h2 className="font-display text-lg font-bold">{t('language')}</h2><div className="mt-3 grid grid-cols-2 gap-2"><Button variant={locale === 'en' ? 'primary' : 'secondary'} onClick={() => setLocale('en')}>{t('english')}</Button><Button variant={locale === 'sw' ? 'primary' : 'secondary'} onClick={() => setLocale('sw')}>{t('kiswahili')}</Button></div></Panel>
+        <Panel><h2 className="font-display text-lg font-bold">{t('language')}</h2><select aria-label={t('language')} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="mt-3 h-12 w-full rounded-control border border-line bg-input px-3 text-sm">{localeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Panel>
         {role === 'vendor' ? (
           <Panel>
             <h2 className="font-display text-lg font-bold">Vendor tools</h2>

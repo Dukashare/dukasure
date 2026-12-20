@@ -7,25 +7,30 @@ type TourStep = { title: string; body: string; to: string; action: string }
 
 const memberSteps: Record<'buyer' | 'vendor' | 'operations', TourStep[]> = {
   buyer: [
-    { title: 'Explore the marketplace', body: 'Search products, browse categories, and discover verified local sellers.', to: '/explore', action: 'Explore products' },
-    { title: 'Compare before you choose', body: 'Open a product to review its seller, details, available quality grades, prices, stock, and minimum order quantity.', to: '/explore', action: 'Browse listings' },
-    { title: 'Your cart and checkout', body: 'Review quantities and delivery details in your cart. Checkout shows the available payment options for your order.', to: '/cart', action: 'Open cart' },
-    { title: 'Follow your orders', body: 'Check order status and delivery updates from your orders page after placing an order.', to: '/orders', action: 'View orders' },
-    { title: 'Manage your account', body: 'Update your profile and account details whenever you need to.', to: '/profile', action: 'Open profile' },
+    { title: 'Explore the marketplace', body: 'Search products and sellers, browse six categories, and open verified seller profiles from the marketplace.', to: '/explore', action: 'Explore products' },
+    { title: 'Find the right listing quickly', body: 'Use quick price filters, seller verification, in-stock availability, category and quality-grade filters. Sort by relevance, popularity, rating, newest, or price.', to: '/explore', action: 'Try filters and sorting' },
+    { title: 'Compare before you choose', body: 'Open a product to review seller details, ratings, quality grades, prices, stock, minimum order quantity, included items, and warranty or return information.', to: '/explore', action: 'Compare products' },
+    { title: 'Shop with protection', body: 'Review payment protection details and the order release policy. If an order has a problem, report it to open a dispute before funds are released.', to: '/explore', action: 'Browse protected listings' },
+    { title: 'Your cart and checkout', body: 'Adjust quantities, review delivery details, and place your order from the cart. Payment availability and order status are shown clearly during checkout.', to: '/cart', action: 'Open cart' },
+    { title: 'Track orders and leave reviews', body: 'Follow preparation and delivery updates, confirm receipt with your delivery code, review completed purchases, or open an order dispute.', to: '/orders', action: 'View orders' },
+    { title: 'Manage your account', body: 'Update your profile, switch buyer or seller role, choose a language, and set your appearance preference.', to: '/profile', action: 'Open profile' },
   ],
   vendor: [
-    { title: 'Set up your shop', body: 'Add your business name, description, location, and contact details. Operations reviews vendor verification.', to: '/vendor/account', action: 'Set up shop' },
-    { title: 'Create product listings', body: 'Add products with clear descriptions, prices, stock, and minimum order quantities. Optional quality grades can be configured per product.', to: '/vendor/products', action: 'Manage products' },
-    { title: 'Manage incoming orders', body: 'Review order status and delivery steps for purchases made from your shop.', to: '/vendor/orders', action: 'View orders' },
-    { title: 'Review earnings', body: 'Review your earnings and manage payouts for your orders.', to: '/vendor/earnings', action: 'View earnings' },
-    { title: 'Your shop dashboard', body: 'Return here for a summary of shop health, listings, orders, and balances.', to: '/vendor', action: 'Open dashboard' },
+    { title: 'Your shop dashboard', body: 'See a summary of listings, orders, delivery activity, and shop health from one place.', to: '/vendor', action: 'Open dashboard' },
+    { title: 'Set up and verify your shop', body: 'Add your business name, description, location, and contact details. Operations reviews submitted identity and business evidence.', to: '/vendor/account', action: 'Set up shop' },
+    { title: 'Create product listings', body: 'Add clear product descriptions, photos, category, price, stock, and minimum order quantities. Submitted listings go through moderation before publication.', to: '/vendor/products', action: 'Manage products' },
+    { title: 'Describe quality accurately', body: 'Where enabled, define quality grades with separate prices, stock, condition, included items, warranty, and return details. Evidence may be reviewed by Operations.', to: '/vendor/products', action: 'Review product grades' },
+    { title: 'Manage orders and delivery', body: 'Review new orders, prepare them, mark dispatch, and follow the delivery confirmation steps.', to: '/vendor/orders', action: 'View orders' },
+    { title: 'Review earnings', body: 'Check recorded earnings and payment or payout status for shop orders.', to: '/vendor/earnings', action: 'View earnings' },
   ],
   operations: [
-    { title: 'Operations overview', body: 'Use the dashboard to review marketplace activity and operational status.', to: '/admin', action: 'Open overview' },
-    { title: 'Review listings', body: 'Check vendor listings and their submitted details in the moderation workflow.', to: '/admin/listings', action: 'Review listings' },
-    { title: 'Moderate quality grades', body: 'Review grade definitions, evidence, and policy definitions in the quality-grading queue.', to: '/admin/product-grades', action: 'Open grade review' },
-    { title: 'Transactions and disputes', body: 'Review transaction records and manage disputes.', to: '/admin/transactions', action: 'View transactions' },
-    { title: 'Manage marketplace accounts', body: 'Open the user directory to review account records and roles.', to: '/admin/users', action: 'View users' },
+    { title: 'Operations overview', body: 'Review marketplace activity, pending work, financial summaries, and operational status.', to: '/admin', action: 'Open overview' },
+    { title: 'Verify sellers', body: 'Review vendor profiles and their submitted identity or business evidence before approving or requesting changes.', to: '/admin/verification', action: 'Review verification' },
+    { title: 'Moderate product listings', body: 'Inspect submitted product details and decide whether listings can appear in the marketplace.', to: '/admin/listings', action: 'Review listings' },
+    { title: 'Review quality grades', body: 'Check grade definitions, condition claims, evidence, and grading policy before approval.', to: '/admin/product-grades', action: 'Open grade review' },
+    { title: 'Track transactions', body: 'Review payment records, order state changes, and transaction references.', to: '/admin/transactions', action: 'View transactions' },
+    { title: 'Resolve disputes', body: 'Review buyer and vendor evidence, record a resolution, and follow the resulting refund or release.', to: '/admin/disputes', action: 'Manage disputes' },
+    { title: 'Accounts and audit history', body: 'Review marketplace roles in the user directory and inspect audit records for important state changes.', to: '/admin/users', action: 'View users' },
   ],
 }
 
@@ -92,7 +97,7 @@ export function OnboardingTour() {
         </div>
         <div className="mt-5 flex gap-1.5" aria-hidden="true">{steps.map((item, index) => <span key={item.title} className={`h-1.5 flex-1 rounded-full ${index <= stepIndex ? 'bg-brand' : 'bg-line'}`} />)}</div>
         <p className="mt-5 text-sm leading-6 text-muted">{step.body}</p>
-        <Link to={step.to} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-on-brand shadow-card transition hover:-translate-y-0.5 hover:shadow-lg">
+        <Link to={step.to} onClick={finish} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-on-brand shadow-card transition hover:-translate-y-0.5 hover:shadow-lg">
           {step.action}<ArrowRight size={17} aria-hidden="true" />
         </Link>
         <div className="mt-4 flex items-center justify-between gap-3">

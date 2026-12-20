@@ -117,6 +117,16 @@ type Store = Snapshot & {
 const defaultAddress: Address = { name: '', phone: '', area: '', line: '', city: '' }
 const categories: CategoryId[] = ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']
 const CART_STORAGE_KEY = 'dukasure-cart-v1'
+const LOCALE_STORAGE_KEY = 'dukasure-locale-v1'
+
+function loadSavedLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(LOCALE_STORAGE_KEY)
+    return saved && ['en', 'sw', 'es', 'fr', 'it', 'pt', 'de', 'ar', 'hi', 'zh', 'ja'].includes(saved) ? saved as Locale : 'en'
+  } catch {
+    return 'en'
+  }
+}
 
 function loadSavedCart(): CartLine[] {
   try {
@@ -183,7 +193,7 @@ const AppContext = createContext<Store | null>(null)
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth()
   const [snapshot, setSnapshot] = useState<Snapshot>(() => ({
-    locale: 'en',
+    locale: loadSavedLocale(),
     cart: loadSavedCart(),
     orders: [],
     address: defaultAddress,
@@ -303,7 +313,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     ordersError,
     refreshCatalog,
     refreshOrders,
-    setLocale: (locale) => setSnapshot((previous) => ({ ...previous, locale })),
+    setLocale: (locale) => {
+      try { localStorage.setItem(LOCALE_STORAGE_KEY, locale) } catch { /* Keep the in-memory preference when storage is unavailable. */ }
+      setSnapshot((previous) => ({ ...previous, locale }))
+    },
     setRole: () => unavailable('Role switching'),
     setActiveVendorId: () => unavailable('Vendor tools'),
     updateAddress: (address) => setSnapshot((previous) => ({ ...previous, address })),
@@ -434,5 +447,5 @@ export function useT() {
 
 export function useLocaleText() {
   const { locale } = useApp()
-  return (copy: { en: string; sw: string }) => copy[locale]
+  return (copy: { en: string; sw: string }) => locale === 'sw' ? copy.sw : copy.en
 }

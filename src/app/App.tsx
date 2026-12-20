@@ -24,6 +24,7 @@ import { SlideOverCart } from '@/components/cart/SlideOverCart'
 import { AIAssistant } from '@/components/ai/AIAssistant'
 import { ThemePreferenceControl } from '@/components/ui/ThemePreferenceControl'
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
+import { localeOptions, type Locale } from '@/locales'
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -104,7 +105,8 @@ function AppFrame() {
   }, [mobileMenuOpen])
 
   useEffect(() => {
-    document.documentElement.lang = locale
+    document.documentElement.lang = ({ zh: 'zh-CN' } as Partial<Record<Locale, string>>)[locale] ?? locale
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
   }, [locale])
 
   return (
@@ -153,11 +155,10 @@ function AppFrame() {
           <select
             aria-label={t('language')}
             value={locale}
-            onChange={(event) => setLocale(event.target.value as 'en' | 'sw')}
-            className="hidden h-10 w-12 rounded-control border border-line bg-input px-1 text-[11px] font-medium sm:block sm:h-11 sm:text-xs"
+            onChange={(event) => setLocale(event.target.value as Locale)}
+            className="hidden h-10 max-w-24 rounded-control border border-line bg-input px-2 text-[11px] font-medium sm:block sm:h-11 sm:text-xs"
           >
-            <option value="en">EN</option>
-            <option value="sw">SW</option>
+            {localeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
           {!user && !authLoading ? <button type="button" aria-expanded={mobileMenuOpen} aria-controls="shopper-menu-sheet" onClick={() => setMobileMenuOpen((open) => !open)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-ink lg:hidden" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}>{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button> : null}
         </div>

@@ -19,6 +19,7 @@ const VendorProfilePage = lazy(() => import('@/app/BuyerPages').then((module) =>
 const CartPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.CartPage })))
 const CheckoutPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.CheckoutPage })))
 const OrdersPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.OrdersPage })))
+const DisputesPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.DisputesPage })))
 const OrderDetailPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.OrderDetailPage })))
 const ProfilePage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.ProfilePage })))
 const SignInPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.SignInPage })))
@@ -258,6 +259,7 @@ function RoutedApp() {
         <Route path="/cart" element={<AuthRequired><CartPage /></AuthRequired>} />
         <Route path="/checkout" element={<AuthRequired><CheckoutPage /></AuthRequired>} />
         <Route path="/orders" element={<AuthRequired><OrdersPage /></AuthRequired>} />
+        <Route path="/disputes" element={<AuthRequired><DisputesPage /></AuthRequired>} />
         <Route path="/orders/:orderId" element={<AuthRequired><OrderDetailPage /></AuthRequired>} />
       <Route path="/profile" element={<AuthRequired><ProfilePage /></AuthRequired>} />
       <Route path="/sign-in" element={<><BuyerHome /><SignInPage returnTo="/" /></>} />

@@ -70,17 +70,30 @@ export function BuyerHome() {
             <Button type="submit" className="h-11 px-4">{t('explore')}</Button>
           </form>
         </div>
-        <div className="rounded-card bg-on-brand/10 p-4 sm:p-5">
-          <p className="font-semibold">{t('orderPaymentUnavailable')}</p>
-          <p className="mt-3 text-sm leading-6 text-on-brand/80">{t('orderPaymentUnavailableBody')}</p>
-          <Link to="/explore" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Explore the marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
+        <div className="flex flex-col justify-center rounded-card border border-white/10 bg-white/[0.07] p-4 sm:p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-on-brand/70">Shop with confidence</p>
+          <p className="mt-2 font-display text-xl font-bold">A better way to buy local.</p>
+          <div className="mt-5 grid gap-3 text-sm text-on-brand/85">
+            <p className="flex items-center gap-2"><ShieldCheck size={17} className="text-accent" />Verified sellers and protected orders</p>
+            <p className="flex items-center gap-2"><MapPin size={17} className="text-accent" />Find shops across Nairobi</p>
+            <p className="flex items-center gap-2"><ArrowRight size={17} className="text-accent" />Pay securely with M-PESA</p>
+          </div>
+          <Link to="/explore" className="mt-5 inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold hover:bg-white/15">Explore the marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
       </section>
-      <div className="-mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-3 py-2 text-xs font-semibold text-gold-ink sm:mx-3"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified sellers</span><span aria-hidden="true">·</span><span>M-PESA STK Push</span><span aria-hidden="true">·</span><span>72h dispute window after delivery</span></div>
+      <div className="-mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-3 py-2 text-xs font-semibold text-gold-ink sm:mx-3"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified sellers</span><span aria-hidden="true">·</span><span>M-PESA STK Push</span><span aria-hidden="true">·</span><span>72h claim target</span></div>
+
+      <section aria-label="Shop by category" className="scroll-row -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {categories.slice(0, 5).map((category) => (
+          <Link key={category} to={`/explore?category=${category}`} className="glass-panel group flex min-h-[4.5rem] min-w-[8.5rem] flex-1 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold transition-all hover:-translate-y-0.5 hover:border-primary/30">
+            <CategoryName category={category} /><ArrowRight size={16} className="shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        ))}
+      </section>
 
       <section aria-label={t('products')}>
         <div className="mb-4 flex items-end justify-between gap-3">
-          <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('today')}</p><h2 className="mt-1 font-display text-xl font-bold">{t('popular')}</h2></div>
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('today')}</p><h2 className="mt-1 font-display text-xl font-bold">Latest listings</h2></div>
           <Link to="/explore" className="text-sm font-medium text-primary underline">{t('seeAll')}</Link>
         </div>
         {catalogLoading && !products.length ? <ProductGridSkeleton /> : popular.length ? <ProductGrid items={popular} /> : <EmptyState title={t('noLiveProducts')} body={t('emptySearchBody')} illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
@@ -108,13 +121,6 @@ export function BuyerHome() {
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        {categories.slice(0, 3).map((category) => (
-          <Link key={category} to={`/explore?category=${category}`} className="glass-panel group flex min-h-24 items-center justify-between rounded-2xl border border-line bg-surface p-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-soft">
-            <span className="font-semibold"><CategoryName category={category} /></span><ArrowRight size={18} className="text-primary transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-        ))}
-      </section>
       <p className="text-center text-xs text-muted">{t('liveMarketplace')}</p>
     </div>
   )
@@ -319,6 +325,10 @@ export function ProductPage() {
           <div className="mt-3"><PriceBlock amount={currentProduct.gradingEnabled ? selectedGrade?.priceKes ?? currentProduct.priceKes : currentProduct.priceKes} /></div>
           <p className="mt-3 flex items-center gap-2 text-sm text-muted"><Star size={16} className="fill-accent text-accent" aria-hidden="true" />{reviewRating ? `${reviewRating.toFixed(1)} (${reviewCount} ${t('reviews').toLocaleLowerCase()})` : t('noReviews')}</p>
           <p className="mt-4 leading-7 text-muted">{text(currentProduct.description)}</p>
+          <div className="mt-4 grid gap-2 rounded-2xl border border-line bg-[var(--glass-control)] p-3 text-sm sm:grid-cols-2">
+            <p className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-primary" /><span><strong className="block">Delivery estimate</strong><span className="text-muted">{vendor.city.toLocaleLowerCase().includes('nairobi') ? 'Same-day in Nairobi · 1–2 days nationwide' : '1–2 days nationwide'}</span></span></p>
+            <p className="flex items-start gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-gold-ink" /><span><strong className="block">DukaSure Protected</strong><span className="text-muted">Payment held securely until delivery</span></span></p>
+          </div>
           {currentProduct.gradingEnabled ? (
             <section className="mt-5" aria-labelledby="quality-grade-heading">
               <h2 id="quality-grade-heading" className="font-display text-lg font-bold">Choose quality grade</h2>
@@ -354,7 +364,7 @@ export function ProductPage() {
             <span className="mt-2 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
             <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">{vendor.city}{vendorRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2 py-1 text-xs font-semibold text-gold-ink"><Star size={12} className="fill-accent text-accent" aria-hidden="true" />{vendorRating.toFixed(1)} · {vendorReviewCount} {t('reviews').toLocaleLowerCase()}</span> : null}</span>
           </Link>
-          <p className="mt-4 rounded-control bg-soft p-3 text-sm leading-6">{t('orderPaymentUnavailableBody')}</p>
+          <p className="mt-4 rounded-control border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] p-3 text-sm leading-6 text-gold-ink">7-day return window · DukaSure Protected · M-PESA refund support</p>
           {!available ? <Banner tone="alert" title={!verified ? t('checkoutClosed') : currentProduct.stock < 1 ? t('outOfStock') : t('listingUnavailable')}>{!verified ? vendors[vendor.id]?.note || 'Seller verification is pending.' : null}</Banner> : null}
           {notice ? <p role="status" className="mt-3 text-sm text-primary">{notice}</p> : null}
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -587,7 +597,7 @@ export function OrdersPage() {
   })
   return (
     <div>
-      <PageTitle title={t('yourOrders')} description={t('ordersFromDatabase')} />
+      <PageTitle title={t('yourOrders')} description={t('ordersFromDatabase')} action={<Link to="/disputes" className="inline-flex min-h-11 items-center rounded-full border border-line bg-[var(--glass-control)] px-4 text-sm font-semibold text-primary">Resolution centre</Link>} />
       <div className="mb-5 grid grid-cols-2 gap-2 xl:grid-cols-4"><Panel className="p-3"><p className="text-xs text-muted">{t('activeOrders')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{orders.filter((order) => !['released', 'refunded', 'cancelled'].includes(order.status)).length}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">Protected value</p><p className="mt-1 break-words font-display text-sm font-bold tabular-nums sm:text-xl">{formatKes(orders.filter((order) => ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0))}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">{t('openDisputes')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{orders.filter((order) => order.status === 'disputed').length}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">Saved items</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{savedProductIds.length}</p></Panel></div>
       {ordersError ? (
         <div className="mb-4">
@@ -615,6 +625,33 @@ export function OrdersPage() {
       })}</div> : <EmptyState title={t('ordersEmpty')} body={t('ordersEmptyBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleDelivery className="text-primary mx-auto mb-3" />} />}
     </div>
   )
+}
+
+export function DisputesPage() {
+  const { orders, products, vendorProfiles } = useApp()
+  const t = useT()
+  const cases = orders.filter((order) => order.status === 'disputed')
+  const eligible = orders.filter((order) => order.status === 'delivered')
+  return <div>
+    <PageTitle title="DukaSure Resolution Centre" description="Track an open case or start a guided claim from an eligible delivered order." />
+    <Panel className="mb-5 border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)]">
+      <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-gold-ink" size={20} /><div><h2 className="font-semibold text-gold-ink">Your payment stays protected</h2><p className="mt-1 text-sm leading-6 text-gold-ink">Choose an order below to report a missing, damaged, incorrect, or unsatisfactory item. Add details and evidence, then select a replacement or M-PESA refund as your preferred resolution.</p></div></div>
+    </Panel>
+    {cases.length ? <section className="mb-7"><h2 className="mb-3 font-display text-lg font-bold">Open cases</h2><div className="space-y-3">{cases.map((order) => {
+      const product = products.find((item) => item.id === order.lines[0]?.productId)
+      const vendor = product ? vendorProfiles[product.vendorId] : undefined
+      return <Link key={order.id} to={`/orders/${order.id}`} className="glass-panel flex items-center gap-3 rounded-card border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] p-3 sm:p-4">
+        {product ? <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl"><ProductImage src={product.image} alt="" /></div> : null}
+        <span className="min-w-0 flex-1"><strong className="block truncate">{product ? product.name.en : order.id}</strong><span className="text-sm text-muted">{vendor?.name ?? t('vendor')} · {order.id}</span><span className="mt-1 block text-xs font-medium text-gold-ink">DukaSure review · payment protected</span></span><ArrowRight className="shrink-0 text-primary" size={18} />
+      </Link>
+    })}</div></section> : <Panel className="mb-7"><p className="font-semibold">No open cases</p><p className="mt-1 text-sm text-muted">If an order needs attention, open it from your order history to see the available next steps.</p></Panel>}
+    <section><h2 className="mb-3 font-display text-lg font-bold">Eligible orders</h2>{eligible.length ? <div className="grid gap-3 sm:grid-cols-2">{eligible.map((order) => {
+      const product = products.find((item) => item.id === order.lines[0]?.productId)
+      return <Link key={order.id} to={`/orders/${order.id}`} className="glass-panel flex items-center gap-3 rounded-card border border-line bg-surface p-3 sm:p-4">
+        {product ? <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl"><ProductImage src={product.image} alt="" /></div> : null}<span className="min-w-0 flex-1"><strong className="block truncate">{product ? product.name.en : order.id}</strong><span className="text-xs text-muted">{order.id} · Delivered</span><span className="mt-2 block text-sm font-semibold text-primary">Review order options <ArrowRight className="ml-1 inline" size={14} /></span></span>
+      </Link>
+    })}</div> : <Panel><p className="text-sm text-muted">You can start a claim from an order after it has been delivered. Check your <Link to="/orders" className="font-semibold text-primary underline">order history</Link> for updates.</p></Panel>}</section>
+  </div>
 }
 
 function OrderStatus({ status }: { status: string }) {

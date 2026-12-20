@@ -630,8 +630,10 @@ export function ProfilePage() {
   const { locale, setLocale } = useApp()
   const { user, role, setRole, signOutUser } = useAuth()
   const t = useT()
+  const navigate = useNavigate()
   const [displayName, setDisplayName] = useState(user?.displayName || '')
   const [saving, setSaving] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -666,10 +668,14 @@ export function ProfilePage() {
 
   async function signOut() {
     setError('')
+    setSigningOut(true)
     try {
       await signOutUser()
+      navigate('/', { replace: true })
     } catch {
       setError(t('signOutFailed'))
+    } finally {
+      setSigningOut(false)
     }
   }
   return (
@@ -706,7 +712,7 @@ export function ProfilePage() {
           </Panel>
         ) : null}
         <Panel><h2 className="font-display text-lg font-bold">{t('orderPaymentUnavailable')}</h2><p className="mt-2 text-sm leading-6 text-muted">{t('orderPaymentUnavailableBody')}</p></Panel>
-        <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link><button type="button" onClick={signOut} className="mt-2 block min-h-11 text-sm text-alert-ink underline">{t('signOut')}</button>{error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}</Panel>
+        <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link><button type="button" disabled={signingOut} onClick={signOut} className="mt-2 block min-h-11 text-sm text-alert-ink underline disabled:opacity-50">{signingOut ? t('pleaseWait') : t('signOut')}</button>{error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}</Panel>
       </div>
     </div>
   )
@@ -763,9 +769,12 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
     setMessage('')
     setBusy(true)
     try {
-      if (mode === 'register') await createAccount(name, email, password)
-      else await signInWithEmail(email, password)
-      await setRole(selectedRole)
+      if (mode === 'register') {
+        await createAccount(name, email, password)
+        await setRole(selectedRole)
+      } else {
+        await signInWithEmail(email, password)
+      }
       navigate(returnTo, { replace: true })
     } catch (reason) {
       setError(authError(reason))
@@ -780,7 +789,6 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
     setBusy(true)
     try {
       await signInWithGoogle()
-      await setRole(selectedRole)
       navigate(returnTo, { replace: true })
     } catch (reason) {
       setError(authError(reason))
@@ -845,8 +853,8 @@ export function SignInPage({ returnTo = '/' }: { returnTo?: string }) {
                   Open vendor dashboard
                 </Button>
               ) : null}
-              <Button className="w-full" onClick={() => navigate(returnTo, { replace: true })}>{t('continue')}</Button>
-              <Button variant="secondary" className="w-full" disabled={busy} onClick={signOut}>{t('signOut')}</Button>
+              <Button className="w-full" disabled={busy || loading} onClick={() => navigate(returnTo, { replace: true })}>{t('continue')}</Button>
+              <Button variant="secondary" className="w-full" disabled={busy} onClick={signOut}>{busy ? t('pleaseWait') : t('signOut')}</Button>
             </div>
           ) : (
           <>

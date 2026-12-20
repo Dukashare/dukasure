@@ -103,10 +103,13 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
   const setRole = async (next: 'buyer' | 'vendor') => {
-    if (!user) throw new Error('You must be signed in to change account type')
+    const { auth } = await loadFirebaseAuth()
+    const activeUser = auth.currentUser
+    if (!activeUser) throw new Error('You must be signed in to change account type')
+    const generation = ++authGeneration.current
     const { apiRequest } = await import('@/lib/api')
-    const data = await apiRequest<{ role: 'buyer' | 'vendor' }>('/users/role', { method: 'POST', body: JSON.stringify({ role: next }) }, user)
-    setRoleState(data.role)
+    const data = await apiRequest<{ role: 'buyer' | 'vendor' }>('/users/role', { method: 'POST', body: JSON.stringify({ role: next }) }, activeUser)
+    if (generation === authGeneration.current) setRoleState(data.role)
   }
 
   const value = useMemo<AuthContextValue>(() => ({

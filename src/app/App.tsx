@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { LogIn, Menu, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound, X } from 'lucide-react'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, LogIn, LogOut, Menu, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound, X } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
 import { FirebaseAuthProvider, useAuth } from '@/store/AuthState'
 import {
@@ -39,7 +39,7 @@ function RoleRequired({ children, roles }: { children: ReactNode; roles: Array<'
   const t = useT()
   const location = useLocation()
   if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
-  if (!user) return <SignInPage returnTo={location.pathname} />
+  if (!user) return <SignInPage returnTo={`${location.pathname}${location.search}${location.hash}`} />
   if (roleLoadFailed) {
     return (
       <div role="alert" className="mx-auto max-w-xl rounded-card border border-alert-line bg-alert p-5 text-sm">
@@ -60,22 +60,41 @@ function AuthRequired({ children }: { children: ReactNode }) {
   const t = useT()
   const location = useLocation()
   if (loading) return <p role="status" className="p-6 text-center text-sm text-muted">{t('checkingSignIn')}</p>
-  return user ? children : <SignInPage returnTo={location.pathname} />
+  return user ? children : <SignInPage returnTo={`${location.pathname}${location.search}${location.hash}`} />
 }
 
 function AppFrame() {
   const { cart, catalogError, catalogLoading, locale, refreshCatalog, setLocale } = useApp()
-  const { loading: authLoading, user, role } = useAuth()
+  const { loading: authLoading, user, role, signOutUser } = useAuth()
   const t = useT()
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0)
   const [cartOpen, setCartOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
   const location = useLocation()
+  const navigate = useNavigate()
   const isVendorArea = location.pathname.startsWith('/vendor')
 
   useEffect(() => {
     setMobileMenuOpen(false)
+    setAccountOpen(false)
   }, [location.pathname])
+
+  async function signOut() {
+    setSigningOut(true)
+    setSignOutError('')
+    try {
+      await signOutUser()
+      setAccountOpen(false)
+      navigate('/', { replace: true })
+    } catch {
+      setSignOutError(t('signOutFailed'))
+    } finally {
+      setSigningOut(false)
+    }
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) return
@@ -112,7 +131,20 @@ function AppFrame() {
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
           <span className="hidden sm:block"><ThemePreferenceControl /></span>
-          {!authLoading && !user ? (
+          {!authLoading && user ? (
+            <div className="relative shrink-0">
+              <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 max-w-40 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3 text-sm font-medium text-ink shadow-sm hover:bg-soft sm:max-w-56">
+                <UserRound size={17} className="shrink-0" aria-hidden="true" />
+                <span className="max-w-24 truncate sm:max-w-36">{user.displayName || user.email || t('profile')}</span>
+                <ChevronDown size={15} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {accountOpen ? <div role="menu" className="absolute right-0 top-full z-40 mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-card">
+                <Link role="menuitem" to="/profile" className="flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-medium hover:bg-soft"><UserRound size={16} aria-hidden="true" />{t('profile')}</Link>
+                <button role="menuitem" type="button" disabled={signingOut} onClick={() => void signOut()} className="flex min-h-11 w-full items-center gap-2 rounded-control px-3 text-left text-sm font-medium text-alert-ink hover:bg-alert disabled:opacity-50"><LogOut size={16} aria-hidden="true" />{signingOut ? t('pleaseWait') : t('signOut')}</button>
+                {signOutError ? <p role="alert" className="px-3 pb-2 text-xs text-alert-ink">{signOutError}</p> : null}
+              </div> : null}
+            </div>
+          ) : !authLoading ? (
             <Link to="/sign-in" aria-label={t('signIn')} className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-primary hover:bg-trust sm:inline-flex sm:h-11 sm:border sm:border-line sm:px-3">
               <LogIn size={17} aria-hidden="true" />
               <span className="hidden sm:inline">{t('signIn')}</span>

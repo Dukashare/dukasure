@@ -1,6 +1,21 @@
 import type { Locale } from '@/locales'
 
+export const DISPLAY_CURRENCY_KEY = 'dukasure-display-currency'
+export const KES_PER_USD = 130.19
+export type DisplayCurrency = 'KES' | 'USD'
+
+export function readDisplayCurrency(): DisplayCurrency {
+  try {
+    return window.localStorage.getItem(DISPLAY_CURRENCY_KEY) === 'USD' ? 'USD' : 'KES'
+  } catch {
+    return 'KES'
+  }
+}
+
 export function formatKes(amount: number) {
+  if (readDisplayCurrency() === 'USD') {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount / KES_PER_USD)
+  }
   return `KES ${amount.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 

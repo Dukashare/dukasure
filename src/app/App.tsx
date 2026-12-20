@@ -10,6 +10,7 @@ import { SlideOverCart } from '@/components/cart/SlideOverCart'
 import { AIAssistant } from '@/components/ai/AIAssistant'
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
 import { localeOptions, type Locale } from '@/locales'
+import { DISPLAY_CURRENCY_KEY, readDisplayCurrency, type DisplayCurrency } from '@/lib/format'
 
 const BuyerHome = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.BuyerHome })))
 const ExplorePage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.ExplorePage })))
@@ -141,6 +142,19 @@ function AppFrame() {
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
+          <select
+            aria-label="Display currency (checkout is charged in KES)"
+            title="Display currency (checkout is charged in KES)"
+            value={readDisplayCurrency()}
+            onChange={(event) => {
+              try { window.localStorage.setItem(DISPLAY_CURRENCY_KEY, event.target.value as DisplayCurrency) } catch { /* keep the current display when storage is unavailable */ }
+              window.location.reload()
+            }}
+            className="h-10 w-[4.4rem] rounded-full border border-line bg-[var(--glass-control)] px-2 text-xs font-semibold text-ink shadow-sm sm:h-11"
+          >
+            <option value="KES">KES</option>
+            <option value="USD">USD</option>
+          </select>
           {!authLoading && user ? (
             <div className="relative shrink-0">
               <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3.5 text-sm font-medium text-ink shadow-sm hover:bg-soft">

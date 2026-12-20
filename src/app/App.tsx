@@ -123,8 +123,8 @@ function AppFrame() {
     <div className="min-h-dvh bg-canvas">
       <header className="glass-header sticky top-0 z-30 border-b border-line">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-1.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-2.5">
-          <Link to="/" aria-label="DUKASURE home" className="shrink-0">
-            <img src="/Image%202026-12-02%20at%2009.20.36.jpeg" alt="DukaSure" className="h-8 w-auto rounded bg-white px-1 sm:h-10" />
+          <Link to="/" aria-label="DukaSure home" className="shrink-0 rounded-lg px-1 py-1 focus-visible:outline-offset-4">
+            <span aria-hidden="true" className="font-display text-[1.35rem] font-extrabold tracking-[-0.07em] text-brand sm:text-[1.65rem]">Duka<span className="text-gold-ink">Sure</span></span>
           </Link>
           <nav aria-label="Main navigation" className="desktop-nav-pill mx-auto hidden items-center gap-1 rounded-full border border-line px-2 py-1.5 shadow-card lg:flex">
             <NavItemLink item={navigation[0]} />

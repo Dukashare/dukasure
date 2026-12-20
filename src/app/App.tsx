@@ -123,7 +123,7 @@ function AppFrame() {
       <header className="glass-header sticky top-0 z-30 border-b border-line">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-1.5 sm:min-h-[76px] sm:gap-3 sm:px-6 sm:py-2.5">
           <Link to="/" aria-label="DUKASURE home" className="shrink-0">
-            <img src="/media/dukasure-logo.jpg" alt="DukaSure" className="h-8 w-auto sm:h-10" />
+            <img src="/Image%202026-12-02%20at%2009.20.36.jpeg" alt="DukaSure" className="h-8 w-auto rounded bg-white px-1 sm:h-10" />
           </Link>
           <nav aria-label="Main navigation" className="desktop-nav-pill mx-auto hidden items-center gap-1 rounded-full border border-line px-2 py-1.5 shadow-card lg:flex">
             <NavItemLink item={navigation[0]} />
@@ -141,7 +141,7 @@ function AppFrame() {
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
-          <span className="hidden sm:block"><ThemePreferenceControl /></span>
+          <ThemePreferenceControl />
           {!authLoading && user ? (
             <div className="relative shrink-0">
               <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3.5 text-sm font-medium text-ink shadow-sm hover:bg-soft">

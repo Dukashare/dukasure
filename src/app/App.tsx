@@ -1,23 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, LogIn, LogOut, Menu, Package, Search, ShieldCheck, ShoppingBag, Store, UserRound, X } from 'lucide-react'
 import { AppStateProvider, useApp, useT } from '@/store/AppState'
 import { FirebaseAuthProvider, useAuth } from '@/store/AuthState'
-import {
-  BuyerHome,
-  CartPage,
-  CheckoutPage,
-  ExplorePage,
-  OrderDetailPage,
-  OrdersPage,
-  ProductPage,
-  ProfilePage,
-  SignInPage,
-  VendorProfilePage,
-} from '@/app/BuyerPages'
 import { RetryBanner } from '@/components/ui/Feedback'
-import { VendorOverviewPage, VendorOrdersPage, VendorProductsPage, VendorEarningsPage, VendorAccountPage } from '@/app/VendorPages'
-import { AdminOverviewPage, AdminVerificationPage, AdminListingsPage, AdminProductGradesPage, AdminTransactionsPage, AdminDisputesPage, AdminUsersPage } from '@/app/OperationsPages'
 import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
@@ -25,6 +11,29 @@ import { AIAssistant } from '@/components/ai/AIAssistant'
 import { ThemePreferenceControl } from '@/components/ui/ThemePreferenceControl'
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
 import { localeOptions, type Locale } from '@/locales'
+
+const BuyerHome = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.BuyerHome })))
+const ExplorePage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.ExplorePage })))
+const ProductPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.ProductPage })))
+const VendorProfilePage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.VendorProfilePage })))
+const CartPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.CartPage })))
+const CheckoutPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.CheckoutPage })))
+const OrdersPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.OrdersPage })))
+const OrderDetailPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.OrderDetailPage })))
+const ProfilePage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.ProfilePage })))
+const SignInPage = lazy(() => import('@/app/BuyerPages').then((module) => ({ default: module.SignInPage })))
+const VendorOverviewPage = lazy(() => import('@/app/VendorPages').then((module) => ({ default: module.VendorOverviewPage })))
+const VendorOrdersPage = lazy(() => import('@/app/VendorPages').then((module) => ({ default: module.VendorOrdersPage })))
+const VendorProductsPage = lazy(() => import('@/app/VendorPages').then((module) => ({ default: module.VendorProductsPage })))
+const VendorEarningsPage = lazy(() => import('@/app/VendorPages').then((module) => ({ default: module.VendorEarningsPage })))
+const VendorAccountPage = lazy(() => import('@/app/VendorPages').then((module) => ({ default: module.VendorAccountPage })))
+const AdminOverviewPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminOverviewPage })))
+const AdminVerificationPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminVerificationPage })))
+const AdminListingsPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminListingsPage })))
+const AdminProductGradesPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminProductGradesPage })))
+const AdminTransactionsPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminTransactionsPage })))
+const AdminDisputesPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminDisputesPage })))
+const AdminUsersPage = lazy(() => import('@/app/OperationsPages').then((module) => ({ default: module.AdminUsersPage })))
 
 type NavItem = { to: string; label: string; icon: typeof Store; end?: boolean }
 
@@ -239,6 +248,7 @@ function NavItemLink({ item }: { item: NavItem }) {
 
 function RoutedApp() {
   return (
+    <Suspense fallback={<p role="status" className="p-6 text-center text-sm text-muted">Loading page…</p>}>
     <Routes>
       <Route element={<AppFrame />}>
         <Route path="/" element={<BuyerHome />} />
@@ -266,6 +276,7 @@ function RoutedApp() {
       <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   )
 }
 

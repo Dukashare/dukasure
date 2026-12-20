@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, Star, Trash2, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, SlidersHorizontal, Star, Trash2, UserRound, X } from 'lucide-react'
 import { ProductCard, ProductGridSkeleton, ProductImage } from '@/components/commerce/ProductCard'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -76,6 +76,7 @@ export function BuyerHome() {
           <Link to="/explore" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Explore the marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
       </section>
+      <div className="-mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-[#D49B2A]/25 bg-[#D49B2A]/[0.08] px-3 py-2 text-xs font-semibold text-gold-ink sm:mx-3"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified sellers</span><span aria-hidden="true">·</span><span>M-PESA STK Push</span><span aria-hidden="true">·</span><span>72h dispute window after delivery</span></div>
 
       <section aria-label={t('products')}>
         <div className="mb-4 flex items-end justify-between gap-3">
@@ -129,6 +130,16 @@ export function ExplorePage() {
   const [maxPrice, setMaxPrice] = useState('')
   const [gradeFilter, setGradeFilter] = useState('')
   const [inStockOnly, setInStockOnly] = useState(false)
+  const [areaFilter, setAreaFilter] = useState('')
+  const [ratingOnly, setRatingOnly] = useState(false)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  const areas = [...new Set(Object.values(vendorProfiles).map((vendor) => vendor.city).filter(Boolean))].sort()
+  useEffect(() => {
+    if (!filterSheetOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setFilterSheetOpen(false) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [filterSheetOpen])
   const filtered = products.filter((product) => {
     const vendor = vendorProfiles[product.vendorId]
     if (listings[product.id]?.status !== 'approved') return false
@@ -140,6 +151,8 @@ export function ExplorePage() {
       && (!maxPrice || grade.priceKes <= Number(maxPrice)))
     return matchesText
       && (!category || product.category === category)
+      && (!areaFilter || vendor?.city === areaFilter)
+      && (!ratingOnly || product.rating >= 4.5)
       && (!verifiedOnly || vendors[product.vendorId]?.status === 'verified')
       && (!inStockOnly || (product.gradingEnabled ? availableGrades.length > 0 : product.stock > 0))
       && (product.gradingEnabled
@@ -161,12 +174,14 @@ export function ExplorePage() {
     return Number(b.popular) - Number(a.popular)
   }), [filtered, products, sort])
 
-  const activeFilterCount = [Boolean(query.trim()), Boolean(category), Boolean(maxPrice), Boolean(gradeFilter), verifiedOnly, inStockOnly].filter(Boolean).length
+  const activeFilterCount = [Boolean(query.trim()), Boolean(category), Boolean(maxPrice), Boolean(gradeFilter), Boolean(areaFilter), ratingOnly, verifiedOnly, inStockOnly].filter(Boolean).length
 
   function clearFilters() {
     setQuery('')
     setMaxPrice('')
     setGradeFilter('')
+    setAreaFilter('')
+    setRatingOnly(false)
     setVerifiedOnly(false)
     setInStockOnly(false)
     selectCategory('')
@@ -186,7 +201,8 @@ export function ExplorePage() {
   return (
     <div>
       <PageTitle title={t('explore')} description="Search verified local sellers and compare products before you buy." />
-      <div className="scroll-row mb-4 flex gap-1 overflow-x-auto rounded-control border border-line bg-soft p-1" role="tablist" aria-label={t('category')}>
+      <div className="glass-panel sticky top-14 z-20 mb-4 rounded-2xl border border-line p-2 sm:top-[76px]">
+      <div className="scroll-row flex gap-1 overflow-x-auto rounded-control bg-soft p-1" role="tablist" aria-label={t('category')}>
         <button type="button" role="tab" aria-selected={!category} onClick={() => selectCategory('')} className={`relative min-h-11 shrink-0 rounded-control px-4 text-sm transition-colors duration-200 ${!category ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{t('allCategories')}</button>
         {categories.map((item) => (
           <button key={item} type="button" role="tab" aria-selected={category === item} onClick={() => selectCategory(item)} className={`relative min-h-11 shrink-0 rounded-control px-4 text-sm transition-colors duration-200 ${category === item ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>
@@ -194,7 +210,18 @@ export function ExplorePage() {
           </button>
         ))}
       </div>
-      <Panel className="mb-5">
+      <div className="scroll-row mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={() => { setSort('popular'); setMaxPrice(''); setInStockOnly(false) }} aria-pressed={sort === 'popular'} className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-semibold ${sort === 'popular' ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>{t('popular')}</button>
+        <button type="button" onClick={() => setMaxPrice(maxPrice === '5000' ? '' : '5000')} aria-pressed={maxPrice === '5000'} className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-semibold ${maxPrice === '5000' ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>{t('under5000')}</button>
+        <button type="button" onClick={() => setInStockOnly((value) => !value)} aria-pressed={inStockOnly} className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-semibold ${inStockOnly ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>{t('inStockOnly')}</button>
+        <button type="button" onClick={() => setRatingOnly((value) => !value)} aria-pressed={ratingOnly} className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-semibold ${ratingOnly ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>{t('topRated')} · 4.5+</button>
+        <button type="button" onClick={() => setFilterSheetOpen(true)} className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink lg:hidden"><SlidersHorizontal size={15} aria-hidden="true" />Filters{activeFilterCount ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] text-on-brand">{activeFilterCount}</span> : null}</button>
+      </div>
+      </div>
+      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div className={filterSheetOpen ? 'fixed inset-0 z-50 flex items-end bg-overlay/40 lg:sticky lg:top-24 lg:block lg:bg-transparent' : 'hidden lg:sticky lg:top-24 lg:block'} onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterSheetOpen(false) }}>
+      <Panel className={`mb-5 w-full overflow-y-auto lg:mb-0 ${filterSheetOpen ? 'shopper-menu-sheet max-h-[88dvh] rounded-b-none sm:rounded-b-card lg:max-h-[calc(100dvh-7rem)]' : 'hidden lg:block'}`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{t('quickFilters')}</h2><div className="flex items-center gap-2"><button type="button" onClick={clearFilters} className="min-h-10 px-2 text-sm font-medium text-primary underline">{t('clearFilters')} {activeFilterCount ? `(${activeFilterCount})` : ''}</button><button type="button" onClick={() => setFilterSheetOpen(false)} aria-label={t('close')} className="grid h-10 w-10 place-items-center rounded-full border border-line lg:hidden"><X size={17} /></button></div></div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{t('quickFilters')}</h2><button type="button" onClick={clearFilters} className="min-h-10 px-2 text-sm font-medium text-primary underline">{t('clearFilters')} {activeFilterCount ? `(${activeFilterCount})` : ''}</button></div>
         <div className="mb-4 flex flex-wrap gap-2" aria-label={t('quickPrice')}>
           {[['', 'anyPrice'], ['1000', 'under1000'], ['5000', 'under5000']].map(([value, label]) => <button key={value || 'all'} type="button" aria-pressed={maxPrice === value} onClick={() => setMaxPrice(value)} className={`min-h-10 rounded-full border px-3 text-xs font-semibold transition ${maxPrice === value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted hover:text-primary'}`}>{t(label as MessageKey)}</button>)}
@@ -203,14 +230,21 @@ export function ExplorePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <TextField id="explore-search" label={t('searchPrompt')} placeholder={t('searchPlaceholder')} value={query} onChange={(event) => setQuery(event.target.value)} />
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('category')}</span><select value={category} onChange={(event) => selectCategory(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">{t('allCategories')}</option>{categories.map((item) => <option key={item} value={item}>{text({ en: item === 'home' ? 'Home' : item[0].toUpperCase() + item.slice(1), sw: item === 'home' ? 'Nyumba' : item })}</option>)}</select></label>
-          <label className="block"><span className="mb-2 block text-sm font-medium">{t('maxPrice')}</span><input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={t('anyPrice')} className="h-[52px] w-full rounded-control border border-line bg-surface px-4" /></label>
+          <label className="block"><span className="mb-2 block text-sm font-medium">{t('maxPrice')}</span><input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder={t('anyPrice')} className="h-[48px] w-full rounded-control border border-line bg-surface px-4" /><input aria-label="Maximum price range" type="range" min="0" max="15000" step="250" value={Math.min(Number(maxPrice) || 15000, 15000)} onChange={(event) => setMaxPrice(event.target.value === '15000' ? '' : event.target.value)} className="mt-2 h-6 w-full accent-primary" /><span className="flex justify-between text-[10px] text-muted"><span>KES 0</span><span>KES 15,000+</span></span></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">{t('sortBy')}</span><select value={sort} onChange={(event) => setSort(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="relevance">{t('relevance')}</option><option value="popular">{t('popular')}</option><option value="rating">{t('topRated')}</option><option value="newest">{t('newest')}</option><option value="price-low">{t('priceLowToHigh')}</option><option value="price-high">{t('priceHighToLow')}</option></select></label>
           <label className="block"><span className="mb-2 block text-sm font-medium">Quality grade</span><select value={gradeFilter} onChange={(event) => setGradeFilter(event.target.value)} className="h-[52px] w-full rounded-control border border-line bg-surface px-4"><option value="">All grades</option>{[...new Set(products.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.stock > 0).map((grade) => grade.name)))].map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
         </div>
+        <label className="mt-3 block"><span className="mb-2 block text-sm font-medium">Location</span><select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)} className="h-[48px] w-full rounded-control border border-line bg-surface px-3"><option value="">All areas</option>{areas.map((area) => <option key={area} value={area}>{area}</option>)}</select></label>
         <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1"><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('verifiedOnly')}</label><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={inStockOnly} onChange={(event) => setInStockOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('inStockOnly')}</label></div>
+        <label className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={ratingOnly} onChange={(event) => setRatingOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('topRated')} · 4.5+</label>
+        <button type="button" onClick={() => setFilterSheetOpen(false)} className="sticky bottom-0 mt-3 min-h-12 w-full rounded-control bg-brand px-4 text-sm font-semibold text-on-brand shadow-card lg:hidden">Show {sorted.length} {t('results').toLocaleLowerCase()}</button>
       </Panel>
+      </div>
+      <div>
       <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t('results')} <span className="font-normal text-muted">({sorted.length})</span></h2></div>
-      {catalogLoading && !products.length ? <ProductGridSkeleton count={8} /> : <ProductGrid items={sorted} />}
+      {catalogLoading && !products.length ? <ProductGridSkeleton count={8} /> : sorted.length ? <ProductGrid items={sorted} /> : <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-semibold text-on-brand">{t('clearFilters')}</button><Link to="/explore?category=home" className="inline-flex min-h-11 items-center rounded-full border border-line bg-[var(--glass-control)] px-4 font-semibold text-primary">{t('homeCat')}</Link><Link to="/explore?category=electronics" className="inline-flex min-h-11 items-center rounded-full border border-line bg-[var(--glass-control)] px-4 font-semibold text-primary">{t('electronics')}</Link></div>} />}
+      </div>
+      </div>
     </div>
   )
 }
@@ -242,7 +276,12 @@ export function ProductPage() {
   const reviewRating = reviewCount
     ? (currentProduct.rating * currentProduct.reviewCount + (reviews[currentProduct.id] ?? []).reduce((sum, review) => sum + review.rating, 0)) / reviewCount
     : null
+  const reviewDistribution = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: productReviews.filter((review) => Math.round(review.rating) === stars).length }))
+  const maxReviewCount = Math.max(1, ...reviewDistribution.map((item) => item.count))
   const verified = vendors[vendor.id]?.status === 'verified'
+  const vendorProducts = products.filter((item) => item.vendorId === vendor.id && item.reviewCount > 0)
+  const vendorReviewCount = vendorProducts.reduce((sum, item) => sum + item.reviewCount, 0)
+  const vendorRating = vendorReviewCount ? vendorProducts.reduce((sum, item) => sum + item.rating * item.reviewCount, 0) / vendorReviewCount : null
   const available = listings[currentProduct.id]?.status === 'approved' && verified
     && (currentProduct.gradingEnabled ? Boolean(selectedGrade?.stock) : currentProduct.stock > 0)
 
@@ -269,7 +308,7 @@ export function ProductPage() {
       <Link to="/explore" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary"><ArrowLeft size={16} aria-hidden="true" />{t('back')}</Link>
       <div className="grid gap-6 sm:grid-cols-2 sm:gap-8">
         <ProductImage src={currentProduct.image} alt={text(currentProduct.name)} />
-        <div>
+        <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="flex flex-wrap items-center gap-2">
             {verified ? <VerifiedMark /> : <PendingMark />}
             {verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}
@@ -309,9 +348,9 @@ export function ProductPage() {
             </section>
           ) : <p className={`mt-4 text-sm font-medium ${currentProduct.stock < 5 ? 'text-warning' : 'text-primary'}`}>{t(currentProduct.stock < 5 ? 'lowStock' : 'inStock', { count: currentProduct.stock })}</p>}
           <Link to={`/vendors/${vendor.id}`} className="glass-panel mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
-            <span className="text-xs text-muted">{t('vendor')}</span>
-            <span className="mt-1 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
-            {vendor.city ? <span className="mt-1 block text-sm text-muted">{vendor.city}</span> : null}
+            <span className="flex items-center justify-between gap-2"><span className="text-xs text-muted">{t('vendor')}</span>{verified ? <VerifiedMark compact /> : <PendingMark />}</span>
+            <span className="mt-2 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">{vendor.city}{vendorRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2 py-1 text-xs font-semibold text-gold-ink"><Star size={12} className="fill-accent text-accent" aria-hidden="true" />{vendorRating.toFixed(1)} · {vendorReviewCount} {t('reviews').toLocaleLowerCase()}</span> : null}</span>
           </Link>
           <p className="mt-4 rounded-control bg-soft p-3 text-sm leading-6">{t('orderPaymentUnavailableBody')}</p>
           {!available ? <Banner tone="alert" title={!verified ? t('checkoutClosed') : currentProduct.stock < 1 ? t('outOfStock') : t('listingUnavailable')}>{!verified ? vendors[vendor.id]?.note || 'Seller verification is pending.' : null}</Banner> : null}
@@ -324,6 +363,7 @@ export function ProductPage() {
       </div>
       <section className="mt-9">
         <h2 className="mb-3 font-display text-xl font-bold">{t('reviews')}</h2>
+        {productReviews.length ? <div className="mb-4 grid gap-2 rounded-card border border-line bg-[var(--glass-control)] p-4 sm:grid-cols-2">{reviewDistribution.map((item) => <div key={item.stars} className="flex items-center gap-2 text-xs"><span className="w-9 shrink-0 tabular-nums">{item.stars} ★</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-soft"><span className="block h-full rounded-full bg-accent" style={{ width: `${(item.count / maxReviewCount) * 100}%` }} /></span><span className="w-6 text-right tabular-nums">{item.count}</span></div>)}</div> : null}
         {productReviews.length ? <div className="grid gap-3 sm:grid-cols-2">{productReviews.map((review) => <Panel key={review.id}><div className="flex justify-between gap-2"><strong>{review.author}</strong><span className="inline-flex items-center gap-1 text-sm"><Star size={14} className="fill-accent text-accent" aria-hidden="true" />{review.rating}</span></div><p className="mt-2 text-sm leading-6 text-muted">{review.verifiedPurchase && review.language ? review.text[review.language] : text(review.text)}</p><p className="mt-2 text-xs text-muted">{date(review.date)}{review.verifiedPurchase ? ` · ${t('verifiedPurchase')}` : ''}</p></Panel>)}</div> : <p className="text-sm text-muted">{t('noReviews')}</p>}
       </section>
     </div>
@@ -339,6 +379,7 @@ export function VendorProfilePage() {
   const { products, vendors: states, vendorProfiles, catalogLoading } = useApp()
   const text = useLocaleText()
   const t = useT()
+  const [vendorTab, setVendorTab] = useState<'all' | 'top' | 'reviews' | 'returns'>('all')
   const vendor = vendorId ? vendorProfiles[vendorId] : undefined
   if (!vendor && catalogLoading) return <div role="status" aria-label="Loading seller profile" className="mx-auto max-w-5xl grid gap-4 md:grid-cols-[1fr_19rem]"><div className="glass-skeleton-card space-y-4 p-5"><Skeleton className="h-7 w-2/5 rounded" /><Skeleton className="h-5 w-1/3 rounded" /><Skeleton className="h-20 w-full rounded" /></div><div className="glass-skeleton-card p-5"><Skeleton className="h-28 w-full rounded" /></div></div>
   if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
@@ -347,6 +388,8 @@ export function VendorProfilePage() {
   const ratedProducts = listings.filter((product) => product.reviewCount > 0)
   const ratingCount = ratedProducts.reduce((sum, product) => sum + product.reviewCount, 0)
   const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
+  const vendorReviews = listings.flatMap((product) => product.reviews.filter((review) => review.verifiedPurchase).map((review) => ({ product, review })))
+  const returnPolicies = listings.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.returnConditions.en || grade.returnConditions.sw).map((grade) => ({ product, grade })))
   return (
     <div>
       <PageTitle title={vendor.name} description={text(vendor.bio)} />
@@ -359,8 +402,13 @@ export function VendorProfilePage() {
         </Panel>
       </div>
       <section className="mt-8">
-        <h2 className="mb-4 font-display text-xl font-bold">{t('sellerListings')}</h2>
-        <ProductGrid items={listings} />
+        <div className="scroll-row mb-4 flex gap-1 overflow-x-auto rounded-full border border-line bg-[var(--glass-control)] p-1" role="tablist" aria-label="Seller content">
+          {([['all', 'All products'], ['top', 'Top rated'], ['reviews', 'Reviews'], ['returns', 'Return policy']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={vendorTab === value} onClick={() => setVendorTab(value)} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold ${vendorTab === value ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{label}</button>)}
+        </div>
+        {vendorTab === 'all' ? <ProductGrid items={listings} /> : null}
+        {vendorTab === 'top' ? <ProductGrid items={[...listings].filter((product) => product.reviewCount > 0).sort((a, b) => b.rating - a.rating)} /> : null}
+        {vendorTab === 'reviews' ? vendorReviews.length ? <div className="grid gap-3 sm:grid-cols-2">{vendorReviews.map(({ product, review }) => <Panel key={`${product.id}-${review.id}`}><div className="flex items-center justify-between gap-2"><span className="font-semibold">{review.author}</span><span className="inline-flex items-center gap-1 text-sm text-gold-ink"><Star size={14} className="fill-accent text-accent" aria-hidden="true" />{review.rating}</span></div><p className="mt-1 text-xs text-muted">{text(product.name)} · {t('verifiedPurchase')}</p><p className="mt-3 text-sm leading-6 text-muted">{review.language ? review.text[review.language] : text(review.text)}</p></Panel>)}</div> : <EmptyState title={t('noReviews')} body="Verified buyer reviews for this shop will appear here." /> : null}
+        {vendorTab === 'returns' ? returnPolicies.length ? <div className="space-y-3">{returnPolicies.map(({ product, grade }) => <Panel key={`${product.id}-${grade.id}`}><p className="font-semibold">{text(product.name)} · {grade.name}</p><p className="mt-2 text-sm leading-6 text-muted">{text(grade.returnConditions)}</p></Panel>)}</div> : <Panel><h2 className="font-semibold">Return information</h2><p className="mt-2 text-sm leading-6 text-muted">Return terms are shown on each listing when the seller provides them. No shop-wide return policy has been published.</p></Panel> : null}
       </section>
     </div>
   )
@@ -511,7 +559,7 @@ export function CheckoutPage() {
 }
 
 export function OrdersPage() {
-  const { orders, products, vendorProfiles, ordersLoading, ordersError, refreshOrders } = useApp()
+  const { orders, products, vendorProfiles, ordersLoading, ordersError, refreshOrders, savedProductIds } = useApp()
   const t = useT()
   const date = useDateFormatter()
   const [filter, setFilter] = useState('all')
@@ -523,6 +571,7 @@ export function OrdersPage() {
   return (
     <div>
       <PageTitle title={t('yourOrders')} description={t('ordersFromDatabase')} />
+      <div className="mb-5 grid grid-cols-2 gap-2 xl:grid-cols-4"><Panel className="p-3"><p className="text-xs text-muted">{t('activeOrders')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{orders.filter((order) => !['released', 'refunded', 'cancelled'].includes(order.status)).length}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">Protected value</p><p className="mt-1 break-words font-display text-sm font-bold tabular-nums sm:text-xl">{formatKes(orders.filter((order) => ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0))}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">{t('openDisputes')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{orders.filter((order) => order.status === 'disputed').length}</p></Panel><Panel className="p-3"><p className="text-xs text-muted">Saved items</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{savedProductIds.length}</p></Panel></div>
       {ordersError ? (
         <div className="mb-4">
           <RetryBanner
@@ -542,7 +591,7 @@ export function OrdersPage() {
         return (
           <Link key={order.id} to={`/orders/${order.id}`} className="glass-panel flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card hover:border-primary/40 sm:gap-4 sm:p-4">
             {product ? <div className="w-16 shrink-0 overflow-hidden rounded-control"><ProductImage src={product.image} alt="" /></div> : null}
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{order.id}</span><OrderStatus status={order.status} /></div><p className="mt-1 truncate text-sm text-muted">{vendor?.name ?? t('vendor')} · {date(order.createdAt)}</p><p className="mt-1 font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</p></div>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{order.id}</span><OrderStatus status={order.status} /></div><p className="mt-1 truncate text-sm text-muted">{vendor?.name ?? t('vendor')} · {date(order.createdAt)}</p><p className="mt-1 font-display font-semibold tabular-nums">{formatKes(order.amountKes)}</p>{['pending_payment', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status) ? <div className="mt-3"><OrderParcelTracker status={order.status} /></div> : null}</div>
             <ArrowRight size={18} className="shrink-0 text-primary" aria-hidden="true" />
           </Link>
         )
@@ -704,7 +753,7 @@ export function OrderDetailPage() {
 }
 
 export function ProfilePage() {
-  const { locale, setLocale, address, orders } = useApp()
+  const { locale, setLocale, address, orders, savedProductIds } = useApp()
   const { user, role, setRole, signOutUser } = useAuth()
   const t = useT()
   const navigate = useNavigate()
@@ -761,7 +810,7 @@ export function ProfilePage() {
     <div className="mx-auto max-w-3xl">
       <PageTitle title={t('profile')} description="Your personal details and marketplace preferences." />
       <Panel className="mb-4"><div className="flex flex-wrap items-center gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-trust text-primary"><UserRound size={26} aria-hidden="true" /></div><div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold">{user?.displayName || t('account')}</h2><p className="mt-1 truncate text-sm text-muted">{user?.email}</p></div>{user?.emailVerified ? <span className="inline-flex items-center gap-1 rounded-full bg-trust px-3 py-1 text-xs font-semibold text-primary"><ShieldCheck size={14} aria-hidden="true" />Email verified</span> : null}</div><div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm sm:grid-cols-2"><p className="flex items-center gap-2 text-muted"><MapPin size={16} className="shrink-0 text-primary" aria-hidden="true" />{address.area || address.city ? [address.area, address.city].filter(Boolean).join(', ') : 'No delivery location saved'}</p><p className="flex items-center gap-2 text-muted"><span className="font-semibold text-ink">M-PESA</span>{address.phone || 'No number saved'}</p></div></Panel>
-      <div className="mb-4 grid grid-cols-3 gap-2"><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('activeOrders')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{activeOrders}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">Protected value</p><p className="mt-1 break-words font-display text-sm font-bold tabular-nums sm:text-xl">{formatKes(orders.filter((order) => ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0))}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('openDisputes')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{openDisputes}</p></Panel></div>
+      <div className="mb-4 grid grid-cols-2 gap-2 xl:grid-cols-4"><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('activeOrders')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{activeOrders}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">Protected value</p><p className="mt-1 break-words font-display text-sm font-bold tabular-nums sm:text-xl">{formatKes(orders.filter((order) => ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0))}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('openDisputes')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{openDisputes}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">Saved items</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{savedProductIds.length}</p></Panel></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Panel>
           <h2 className="font-display text-lg font-bold">{t('account')}</h2>

@@ -17,7 +17,7 @@ export function SlideOverCart({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Shopping cart">
       <button type="button" aria-label="Close cart" onClick={onClose} className="absolute inset-0 bg-overlay/35" />
-      <aside className="glass-panel glass-panel-mobile-solid absolute right-0 top-0 flex h-dvh w-full max-w-md flex-col bg-surface shadow-card">
+      <aside className="glass-panel glass-panel-mobile-solid absolute inset-x-0 bottom-0 top-auto flex h-[min(90dvh,720px)] w-full flex-col rounded-t-3xl bg-surface shadow-card sm:inset-y-0 sm:left-auto sm:right-0 sm:top-0 sm:h-dvh sm:max-w-md sm:rounded-none">
         <header className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 className="font-display text-lg font-bold">Cart</h2>
           <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-control border border-line" aria-label="Close cart"><X size={18} /></button>

@@ -60,6 +60,7 @@ type ApiPayment = {
 type Snapshot = {
   locale: Locale
   cart: CartLine[]
+  savedProductIds: string[]
   orders: OrderRecord[]
   address: Address
   vendors: Record<string, VendorState>
@@ -81,6 +82,7 @@ type Store = Snapshot & {
   refreshCatalog: () => Promise<void>
   refreshOrders: () => Promise<OrderRecord[]>
   setLocale: (locale: Locale) => void
+  toggleSavedProduct: (productId: string) => void
   setRole: (role: Role) => void
   setActiveVendorId: (id: string) => void
   updateAddress: (address: Address) => void
@@ -117,6 +119,7 @@ type Store = Snapshot & {
 const defaultAddress: Address = { name: '', phone: '', area: '', line: '', city: '' }
 const categories: CategoryId[] = ['fashion', 'electronics', 'home', 'beauty', 'kids', 'grocery']
 const CART_STORAGE_KEY = 'dukasure-cart-v1'
+const SAVED_STORAGE_KEY = 'dukasure-saved-v1'
 const LOCALE_STORAGE_KEY = 'dukasure-locale-v1'
 
 function loadSavedLocale(): Locale {
@@ -136,6 +139,15 @@ function loadSavedCart(): CartLine[] {
       && typeof line.productId === 'string'
       && (line.gradeId === undefined || typeof line.gradeId === 'string')
       && Number.isInteger(line.quantity) && line.quantity > 0)
+  } catch {
+    return []
+  }
+}
+
+function loadSavedProducts(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(SAVED_STORAGE_KEY) ?? '[]')
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
   } catch {
     return []
   }
@@ -195,6 +207,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<Snapshot>(() => ({
     locale: loadSavedLocale(),
     cart: loadSavedCart(),
+    savedProductIds: loadSavedProducts(),
     orders: [],
     address: defaultAddress,
     vendors: {},
@@ -300,6 +313,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [snapshot.cart])
 
   useEffect(() => {
+    try { localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(snapshot.savedProductIds)) } catch { /* Saved items stay available for this session. */ }
+  }, [snapshot.savedProductIds])
+
+  useEffect(() => {
     if (authLoading) return
     void refreshOrders()
   }, [authLoading, refreshOrders])
@@ -317,6 +334,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       try { localStorage.setItem(LOCALE_STORAGE_KEY, locale) } catch { /* Keep the in-memory preference when storage is unavailable. */ }
       setSnapshot((previous) => ({ ...previous, locale }))
     },
+    toggleSavedProduct: (productId) => setSnapshot((previous) => ({
+      ...previous,
+      savedProductIds: previous.savedProductIds.includes(productId)
+        ? previous.savedProductIds.filter((id) => id !== productId)
+        : [...previous.savedProductIds, productId],
+    })),
     setRole: () => unavailable('Role switching'),
     setActiveVendorId: () => unavailable('Vendor tools'),
     updateAddress: (address) => setSnapshot((previous) => ({ ...previous, address })),

@@ -15,8 +15,8 @@ export function OrderParcelTracker({ status }: { status: string }) {
       <ol className="grid grid-cols-5 gap-1">
         {states.map((item, index) => (
           <li key={item.key} className="min-w-0 text-center">
-            <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${index <= supportedIndex ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>
-              {index === supportedIndex ? <DoodleAsset kind={index + 20} size={18} /> : <span className="text-xs">{index + 1}</span>}
+              <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${index === supportedIndex ? 'border-[#D49B2A]/40 bg-[#D49B2A]/15 text-gold-ink' : index < supportedIndex ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted'}`}>
+              {index === supportedIndex ? <DoodleAsset kind={index + 20} size={18} className="text-gold-ink" /> : <span className="text-xs">{index + 1}</span>}
             </span>
             <span className="mt-2 block text-[10px] leading-4 text-muted sm:text-xs">{item.label}</span>
           </li>

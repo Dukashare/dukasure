@@ -61,10 +61,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         transitionTimer = window.setTimeout(() => root.classList.remove('theme-transition'), 200)
       }
       root.dataset.theme = nextTheme
+      root.classList.toggle('dark', nextTheme === 'dark')
       setTheme(nextTheme)
 
       const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      themeColor?.setAttribute('content', nextTheme === 'dark' ? '#1b1d26' : '#080B31')
+      themeColor?.setAttribute('content', nextTheme === 'dark' ? '#090E1A' : '#080B31')
     }
 
     applyTheme()

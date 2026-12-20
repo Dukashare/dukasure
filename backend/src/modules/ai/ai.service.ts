@@ -2,8 +2,8 @@ import { CohereClientV2 } from 'cohere-ai'
 import type { Cohere } from 'cohere-ai'
 import { config } from '../../config.js'
 import type { ApiUser } from '../../auth/requireUser.js'
-import { AI_OUT_OF_SCOPE_RESPONSE, AI_FALLBACK_RESPONSE, getAiSystemPrompt } from './ai.prompts.js'
-import { containsSensitiveRequest, isExplicitSupportRequest, isOutOfScopeRequest, sanitizeAiMessageForStorage, sanitizeAiText } from './ai.guardrails.js'
+import { AI_FALLBACK_RESPONSE, getAiSystemPrompt } from './ai.prompts.js'
+import { containsSensitiveRequest, isExplicitSupportRequest, sanitizeAiMessageForStorage, sanitizeAiText } from './ai.guardrails.js'
 import { executeAiTool, getAiToolsForUser } from './ai.tools.js'
 
 export type AiChatRequest = {
@@ -68,18 +68,6 @@ export async function createAiChat(request: AiChatRequest): Promise<AiChatRespon
     console.info(JSON.stringify({ event: 'ai_request_denied', role: requesterRole, reason: 'sensitive_request' }))
     return {
       message: 'I cannot collect passwords, M-PESA PINs, authentication tokens, or national ID numbers. Never share those details. I can still help with public marketplace questions or your order if you sign in.',
-      products: [],
-      orders: [],
-      vendors: [],
-      sourceReferences: [],
-      toolCalls: [],
-    }
-  }
-
-  if (isOutOfScopeRequest(safetyText, request.history.slice(-4).map((item) => item.content))) {
-    console.info(JSON.stringify({ event: 'ai_request_denied', role: requesterRole, reason: 'out_of_scope' }))
-    return {
-      message: AI_OUT_OF_SCOPE_RESPONSE,
       products: [],
       orders: [],
       vendors: [],

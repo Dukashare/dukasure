@@ -17,14 +17,14 @@ const memberSteps: Record<'buyer' | 'vendor' | 'operations', TourStep[]> = {
     { title: 'Set up your shop', body: 'Add your business name, description, location, and contact details. Operations reviews vendor verification.', to: '/vendor/account', action: 'Set up shop' },
     { title: 'Create product listings', body: 'Add products with clear descriptions, prices, stock, and minimum order quantities. Optional quality grades can be configured per product.', to: '/vendor/products', action: 'Manage products' },
     { title: 'Manage incoming orders', body: 'Review order status and delivery steps for purchases made from your shop.', to: '/vendor/orders', action: 'View orders' },
-    { title: 'Review earnings', body: 'See amounts held and released for your orders. These balances are informational; payouts are not initiated from this page.', to: '/vendor/earnings', action: 'View earnings' },
+    { title: 'Review earnings', body: 'Review your earnings and manage payouts for your orders.', to: '/vendor/earnings', action: 'View earnings' },
     { title: 'Your shop dashboard', body: 'Return here for a summary of shop health, listings, orders, and balances.', to: '/vendor', action: 'Open dashboard' },
   ],
   operations: [
     { title: 'Operations overview', body: 'Use the dashboard to review marketplace activity and operational status.', to: '/admin', action: 'Open overview' },
     { title: 'Review listings', body: 'Check vendor listings and their submitted details in the moderation workflow.', to: '/admin/listings', action: 'Review listings' },
     { title: 'Moderate quality grades', body: 'Review grade definitions, evidence, and policy definitions in the quality-grading queue.', to: '/admin/product-grades', action: 'Open grade review' },
-    { title: 'Transactions and disputes', body: 'Review transaction records and disputes through the controlled operations workflows.', to: '/admin/transactions', action: 'View transactions' },
+    { title: 'Transactions and disputes', body: 'Review transaction records and manage disputes.', to: '/admin/transactions', action: 'View transactions' },
     { title: 'Manage marketplace accounts', body: 'Open the user directory to review account records and roles.', to: '/admin/users', action: 'View users' },
   ],
 }

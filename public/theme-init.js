@@ -1,7 +1,7 @@
 ;(() => {
   const key = 'dukasure-theme-preference'
   const root = document.documentElement
-  let preference = 'system'
+  let preference = 'light'
 
   try {
     const saved = window.localStorage.getItem(key)

@@ -8,7 +8,6 @@ import { formatUserFacingError } from '@/lib/errors'
 import { FloatingUtilityBar } from '@/components/navigation/FloatingUtilityBar'
 import { SlideOverCart } from '@/components/cart/SlideOverCart'
 import { AIAssistant } from '@/components/ai/AIAssistant'
-import { ThemePreferenceControl } from '@/components/ui/ThemePreferenceControl'
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
 import { localeOptions, type Locale } from '@/locales'
 
@@ -142,7 +141,6 @@ function AppFrame() {
             <ShoppingBag size={19} aria-hidden="true" />
             {cartCount ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{cartCount}</span> : null}
           </button>
-          <ThemePreferenceControl />
           {!authLoading && user ? (
             <div className="relative shrink-0">
               <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3.5 text-sm font-medium text-ink shadow-sm hover:bg-soft">

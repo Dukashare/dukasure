@@ -135,9 +135,9 @@ function AppFrame() {
           <span className="hidden sm:block"><ThemePreferenceControl /></span>
           {!authLoading && user ? (
             <div className="relative shrink-0">
-              <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 max-w-40 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3 text-sm font-medium text-ink shadow-sm hover:bg-soft sm:max-w-56">
+              <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => { setAccountOpen((open) => !open); setSignOutError('') }} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-[var(--glass-control)] px-3.5 text-sm font-medium text-ink shadow-sm hover:bg-soft">
                 <UserRound size={17} className="shrink-0" aria-hidden="true" />
-                <span className="max-w-24 truncate sm:max-w-36">{user.displayName || user.email || t('profile')}</span>
+                <span>{t('account')}</span>
                 <ChevronDown size={15} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
               {accountOpen ? <div role="menu" className="absolute right-0 top-full z-40 mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-card">

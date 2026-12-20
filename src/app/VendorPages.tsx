@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CircleDollarSign, PackageCheck, Plus, Store, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
-import { Banner, EmptyState } from '@/components/ui/Feedback'
+import { Banner, EmptyState, Skeleton } from '@/components/ui/Feedback'
 import { type CategoryId } from '@/data/catalog'
 import { formatKes } from '@/lib/format'
 import { apiRequest } from '@/lib/api'
@@ -185,7 +185,7 @@ export function VendorOverviewPage() {
   const { profile, products, orders, earnings, loading, error, profileMissing } = useVendorApi()
   const t = useT()
 
-  if (loading) return <p className="p-6 text-center text-sm text-muted">Loading vendor data...</p>
+  if (loading) return <div role="status" aria-label="Loading vendor dashboard" className="space-y-4"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="glass-skeleton-card p-4"><Skeleton className="h-4 w-2/3 rounded" /><Skeleton className="mt-3 h-7 w-1/2 rounded" /><Skeleton className="mt-3 h-3 w-4/5 rounded" /></div>)}</div><div className="grid gap-4 lg:grid-cols-2"><div className="glass-skeleton-card h-64 p-5"><Skeleton className="h-5 w-1/3 rounded" /></div><div className="glass-skeleton-card h-64 p-5"><Skeleton className="h-5 w-1/3 rounded" /></div></div></div>
   if (error) return <p className="p-6 text-center text-sm text-alert-ink">{error}</p>
   if (profileMissing) return <VendorProfileRequired />
   if (!profile) return <EmptyState title="Vendor profile unavailable" body="Try reloading your vendor account." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />

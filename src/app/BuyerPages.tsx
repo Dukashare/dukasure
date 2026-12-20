@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star, Trash2, X } from 'lucide-react'
-import { ProductCard, ProductImage } from '@/components/commerce/ProductCard'
+import { ArrowLeft, ArrowRight, MapPin, Minus, Plus, Search, ShieldCheck, Star, Trash2, UserRound, X } from 'lucide-react'
+import { ProductCard, ProductGridSkeleton, ProductImage } from '@/components/commerce/ProductCard'
 import { Button } from '@/components/ui/Button'
+import { Dialog } from '@/components/ui/Dialog'
 import { Chip } from '@/components/ui/Chip'
 import { TextField } from '@/components/ui/Field'
-import { Banner, EmptyState, RetryBanner } from '@/components/ui/Feedback'
+import { Banner, EmptyState, RetryBanner, Skeleton } from '@/components/ui/Feedback'
 import { PendingMark, TrustScore, VerifiedMark } from '@/components/trust/TrustMarks'
 import type { CategoryId, Product } from '@/data/catalog'
 import { formatUserFacingError, toUserFacingError, type UserFacingError } from '@/lib/errors'
@@ -81,7 +82,7 @@ export function BuyerHome() {
           <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('today')}</p><h2 className="mt-1 font-display text-xl font-bold">{t('popular')}</h2></div>
           <Link to="/explore" className="text-sm font-medium text-primary underline">{t('seeAll')}</Link>
         </div>
-        {catalogLoading && !products.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : popular.length ? <ProductGrid items={popular} /> : <EmptyState title={t('noLiveProducts')} body={t('emptySearchBody')} illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
+        {catalogLoading && !products.length ? <ProductGridSkeleton /> : popular.length ? <ProductGrid items={popular} /> : <EmptyState title={t('noLiveProducts')} body={t('emptySearchBody')} illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />}
       </section>
 
       <section>
@@ -90,7 +91,7 @@ export function BuyerHome() {
           <Link to="/explore" className="text-sm font-medium text-primary underline">{t('seeAll')}</Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          {featuredVendors.map((vendor) => (
+          {catalogLoading && !Object.keys(vendorProfiles).length ? Array.from({ length: 3 }, (_, index) => <div key={index} className="glass-skeleton-card p-4"><Skeleton className="h-5 w-3/5 rounded" /><Skeleton className="mt-3 h-4 w-2/5 rounded" /><Skeleton className="mt-5 h-12 w-full rounded" /></div>) : featuredVendors.map((vendor) => (
             <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
               <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
               <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
@@ -113,7 +114,7 @@ export function BuyerHome() {
 }
 
 export function ExplorePage() {
-  const { products, listings, vendors, vendorProfiles } = useApp()
+  const { products, listings, vendors, vendorProfiles, catalogLoading } = useApp()
   const t = useT()
   const text = useLocaleText()
   const [params, setParams] = useSearchParams()
@@ -126,7 +127,7 @@ export function ExplorePage() {
   const [inStockOnly, setInStockOnly] = useState(false)
   const filtered = products.filter((product) => {
     const vendor = vendorProfiles[product.vendorId]
-    if (!isProductAvailable(product, listings, vendors)) return false
+    if (listings[product.id]?.status !== 'approved' || vendors[product.vendorId]?.status !== 'verified') return false
     const needle = query.trim().toLocaleLowerCase()
     const matchesText = !needle || `${text(product.name)} ${text(product.description)} ${vendor?.name ?? ''}`.toLocaleLowerCase().includes(needle)
     const availableGrades = (product.qualityGrades ?? []).filter((grade) => grade.stock > 0)
@@ -205,14 +206,14 @@ export function ExplorePage() {
         <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1"><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('verifiedOnly')}</label><label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={inStockOnly} onChange={(event) => setInStockOnly(event.target.checked)} className="h-4 w-4 accent-primary" />{t('inStockOnly')}</label></div>
       </Panel>
       <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t('results')} <span className="font-normal text-muted">({sorted.length})</span></h2></div>
-      <ProductGrid items={sorted} />
+      {catalogLoading && !products.length ? <ProductGridSkeleton count={8} /> : <ProductGrid items={sorted} />}
     </div>
   )
 }
 
 export function ProductPage() {
   const { productId } = useParams()
-  const { addToCart, products, vendors, listings, reviews, vendorProfiles } = useApp()
+  const { addToCart, products, vendors, listings, reviews, vendorProfiles, catalogLoading } = useApp()
   const t = useT()
   const text = useLocaleText()
   const date = useDateFormatter()
@@ -227,6 +228,7 @@ export function ProductPage() {
   useEffect(() => {
     if (product?.gradingEnabled) setGradeQuantity(selectedGrade?.minimumOrderQuantity ?? 1)
   }, [product?.id, product?.gradingEnabled, selectedGrade?.id, selectedGrade?.minimumOrderQuantity])
+  if (!product && catalogLoading) return <div role="status" aria-label="Loading product details" className="mx-auto max-w-5xl grid gap-6 sm:grid-cols-2"><div className="glass-skeleton-card"><Skeleton className="aspect-square" /></div><div className="glass-skeleton-card space-y-4 p-5"><Skeleton className="h-5 w-1/3 rounded" /><Skeleton className="h-8 w-4/5 rounded" /><Skeleton className="h-7 w-2/5 rounded" /><Skeleton className="h-20 w-full rounded" /><Skeleton className="h-12 w-full rounded-control" /></div></div>
   if (!product) return <EmptyState title={t('emptySearch')} body={t('emptySearchBody')} action={<Link to="/explore" className="text-primary underline">{t('browse')}</Link>} illustration={<DoodleSearch className="text-primary mx-auto mb-3" />} />
   const currentProduct = product
   const vendor = vendorProfiles[currentProduct.vendorId]
@@ -330,10 +332,11 @@ function PriceBlock({ amount }: { amount: number }) {
 
 export function VendorProfilePage() {
   const { vendorId } = useParams()
-  const { products, vendors: states, vendorProfiles } = useApp()
+  const { products, vendors: states, vendorProfiles, catalogLoading } = useApp()
   const text = useLocaleText()
   const t = useT()
   const vendor = vendorId ? vendorProfiles[vendorId] : undefined
+  if (!vendor && catalogLoading) return <div role="status" aria-label="Loading seller profile" className="mx-auto max-w-5xl grid gap-4 md:grid-cols-[1fr_19rem]"><div className="glass-skeleton-card space-y-4 p-5"><Skeleton className="h-7 w-2/5 rounded" /><Skeleton className="h-5 w-1/3 rounded" /><Skeleton className="h-20 w-full rounded" /></div><div className="glass-skeleton-card p-5"><Skeleton className="h-28 w-full rounded" /></div></div>
   if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
   const verified = states[vendor.id]?.status === 'verified'
   const listings = products.filter((product) => product.vendorId === vendor.id && product.id)
@@ -525,7 +528,7 @@ export function OrdersPage() {
         </div>
       ) : null}
       <div className="scroll-row mb-4 flex gap-2 overflow-x-auto">{['all', 'active', 'cancelled'].map((value) => <Chip key={value} selected={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? t('filterAll') : value === 'active' ? t('activeOrders') : t('cancelledOrders')}</Chip>)}</div>
-      {ordersLoading && !orders.length ? <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p> : ordersError && !orders.length ? null : filtered.length ? <div className="space-y-3">{filtered.map((order) => {
+      {ordersLoading && !orders.length ? <div role="status" aria-label="Loading orders" className="space-y-3">{Array.from({ length: 3 }, (_, index) => <div key={index} className="glass-skeleton-card flex items-center gap-3 p-4"><Skeleton className="h-16 w-16 rounded-control" /><div className="flex-1 space-y-3"><Skeleton className="h-5 w-1/2 rounded" /><Skeleton className="h-4 w-1/3 rounded" /></div></div>)}</div> : ordersError && !orders.length ? null : filtered.length ? <div className="space-y-3">{filtered.map((order) => {
         const product = products.find((item) => item.id === order.lines[0]?.productId)
         const vendor = product ? vendorProfiles[product.vendorId] : undefined
         return (
@@ -564,11 +567,20 @@ function OrderStatus({ status }: { status: string }) {
 export function OrderDetailPage() {
   const { orderId } = useParams()
   const { orders, products, vendorProfiles, cancelOrder, ordersLoading, ordersError, refreshOrders } = useApp()
+  const { role, user } = useAuth()
   const t = useT()
   const date = useDateFormatter()
   const text = useLocaleText()
   const [error, setError] = useState<UserFacingError | null>(null)
   const [busy, setBusy] = useState(false)
+  const [disputeStep, setDisputeStep] = useState(0)
+  const [disputeReason, setDisputeReason] = useState('')
+  const [disputeDetails, setDisputeDetails] = useState('')
+  const [disputeEvidence, setDisputeEvidence] = useState('')
+  const [disputeResolution, setDisputeResolution] = useState<'replacement' | 'refund'>('refund')
+  const [disputeBusy, setDisputeBusy] = useState(false)
+  const [disputeError, setDisputeError] = useState('')
+  const [disputeMessage, setDisputeMessage] = useState('')
   const order = orders.find((item) => item.id === orderId)
   if (!order) {
     if (ordersLoading) return <p role="status" className="py-8 text-center text-sm text-muted">{t('pleaseWait')}</p>
@@ -609,6 +621,32 @@ export function OrderDetailPage() {
     }
   }
 
+  async function submitDispute() {
+    if (!user || !disputeReason || disputeDetails.trim().length < 10) return
+    setDisputeBusy(true)
+    setDisputeError('')
+    try {
+      const { apiRequest } = await import('@/lib/api')
+      await apiRequest(`/disputes/orders/${currentOrder.id}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          reason: disputeReason,
+          description: `${disputeDetails.trim()}\n\nPreferred resolution: ${disputeResolution === 'refund' ? 'M-PESA refund' : 'Replacement'}`,
+          evidence: disputeEvidence.trim() ? [disputeEvidence.trim()] : [],
+        }),
+      }, user)
+      setDisputeMessage('Your dispute was submitted. The payment is protected while the case is reviewed.')
+      setDisputeStep(0)
+      await refreshOrders()
+    } catch (reason) {
+      setDisputeError(reason instanceof Error ? reason.message : 'Could not submit the dispute. Please try again.')
+    } finally {
+      setDisputeBusy(false)
+    }
+  }
+
+  const canDispute = role === 'buyer' && ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(currentOrder.status)
+
   return (
     <div className="mx-auto max-w-5xl">
       <Link to="/orders" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary"><ArrowLeft size={16} />{t('orders')}</Link>
@@ -622,6 +660,7 @@ export function OrderDetailPage() {
             ) : null}
             {order.status === 'pending_payment' ? <div className="mt-4"><Banner tone="alert" title={t('orderPaymentUnavailable')}>{t('orderPaymentUnavailableBody')}</Banner></div> : null}
             {order.status === 'cancelled' ? <div className="mt-4"><Banner>{t('orderCancelled')}</Banner></div> : null}
+            {order.status === 'disputed' ? <div className="mt-4 rounded-card border border-[#D49B2A]/35 bg-[#D49B2A]/10 p-4 text-sm text-gold-ink"><p className="font-semibold">Dispute submitted · funds protected</p><p className="mt-1">DukaSure review is the next step. The order remains on hold while the case is reviewed.</p></div> : null}
           </Panel>
           <Panel>
             <h2 className="font-display text-lg font-bold">{t('deliveryAddress')}</h2>
@@ -630,6 +669,8 @@ export function OrderDetailPage() {
             <p className="mt-1 text-sm text-muted">{formatPhone(order.address.phone)}</p>
           </Panel>
           {order.status === 'pending_payment' ? <Button variant="secondary" disabled={busy} onClick={cancel}>{busy ? t('pleaseWait') : t('cancelOrder')}</Button> : null}
+          {canDispute ? <Button variant="secondary" onClick={() => { setDisputeStep(1); setDisputeError('') }}>Report a problem</Button> : null}
+          {disputeMessage ? <Banner>{disputeMessage}</Banner> : null}
           {error ? <Banner tone="alert">{formatUserFacingError(error, t)}</Banner> : null}
         </div>
         <aside className="space-y-4">
@@ -644,12 +685,18 @@ export function OrderDetailPage() {
           </Panel>
         </aside>
       </div>
+      {disputeStep ? <Dialog title={`Report a problem · Step ${disputeStep} of 3`} onClose={() => { if (!disputeBusy) setDisputeStep(0) }}>
+        <div className="mb-4 grid grid-cols-3 gap-1.5" aria-hidden="true">{[1, 2, 3].map((step) => <span key={step} className={`h-1.5 rounded-full ${step <= disputeStep ? 'bg-brand' : 'bg-line'}`} />)}</div>
+        {disputeStep === 1 ? <div><p className="font-semibold">Confirm the order and item</p><div className="mt-3 flex items-center gap-3 rounded-control border border-line bg-[var(--glass-control)] p-3">{firstProduct ? <img src={firstProduct.image} alt="" className="h-16 w-16 rounded-control object-cover" /> : null}<div className="min-w-0"><p className="font-medium">{order.id}</p><p className="truncate text-sm text-muted">{currentOrder.lines.map((line) => `${products.find((item) => item.id === line.productId)?.name.en ?? line.productId} × ${line.quantity}`).join(', ')}</p></div></div><div className="mt-4 flex justify-end"><Button onClick={() => setDisputeStep(2)}>Continue</Button></div></div> : null}
+        {disputeStep === 2 ? <div><p className="font-semibold">What went wrong?</p><div className="mt-3 grid gap-2">{['Item not received', 'Damaged', 'Wrong item', 'Quality issue'].map((reason) => <button key={reason} type="button" aria-pressed={disputeReason === reason} onClick={() => setDisputeReason(reason)} className={`rounded-control border px-3 py-2 text-left text-sm ${disputeReason === reason ? 'border-primary bg-trust text-primary' : 'border-line bg-surface'}`}>{reason}</button>)}</div><label className="mt-3 block text-sm font-medium">Explain the issue<textarea rows={3} value={disputeDetails} onChange={(event) => setDisputeDetails(event.target.value)} maxLength={2000} className="mt-1 w-full rounded-control border border-line bg-surface p-3 font-normal" placeholder="Share the details that will help us review the case." /></label><label className="mt-3 block text-sm font-medium">Evidence link (optional)<input type="url" value={disputeEvidence} onChange={(event) => setDisputeEvidence(event.target.value)} className="mt-1 w-full rounded-control border border-line bg-surface px-3 font-normal" placeholder="https://…" /></label><div className="mt-4 flex justify-between"><Button variant="secondary" onClick={() => setDisputeStep(1)}>Back</Button><Button disabled={!disputeReason || disputeDetails.trim().length < 10} onClick={() => setDisputeStep(3)}>Continue</Button></div></div> : null}
+        {disputeStep === 3 ? <div><p className="font-semibold">Choose a preferred resolution</p><div className="mt-3 grid grid-cols-2 gap-2">{([['replacement', 'Replacement'], ['refund', 'M-PESA refund']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={disputeResolution === value} onClick={() => setDisputeResolution(value)} className={`rounded-control border px-3 py-3 text-sm font-medium ${disputeResolution === value ? 'border-primary bg-trust text-primary' : 'border-line bg-surface'}`}>{label}</button>)}</div><p className="mt-3 rounded-control bg-soft p-3 text-xs leading-5">This is your preference for the review. A resolution is not guaranteed until DukaSure completes its review.</p>{disputeError ? <p role="alert" className="mt-3 text-sm text-alert-ink">{disputeError}</p> : null}<div className="mt-4 flex justify-between"><Button variant="secondary" disabled={disputeBusy} onClick={() => setDisputeStep(2)}>Back</Button><Button disabled={disputeBusy} onClick={() => void submitDispute()}>{disputeBusy ? t('pleaseWait') : 'Submit dispute'}</Button></div></div> : null}
+      </Dialog> : null}
     </div>
   )
 }
 
 export function ProfilePage() {
-  const { locale, setLocale } = useApp()
+  const { locale, setLocale, address, orders } = useApp()
   const { user, role, setRole, signOutUser } = useAuth()
   const t = useT()
   const navigate = useNavigate()
@@ -700,9 +747,13 @@ export function ProfilePage() {
       setSigningOut(false)
     }
   }
+  const activeOrders = orders.filter((order) => !['released', 'refunded', 'cancelled'].includes(order.status)).length
+  const openDisputes = orders.filter((order) => order.status === 'disputed').length
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle title={t('profile')} description="Your personal details and marketplace preferences." />
+      <Panel className="mb-4"><div className="flex flex-wrap items-center gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-trust text-primary"><UserRound size={26} aria-hidden="true" /></div><div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold">{user?.displayName || t('account')}</h2><p className="mt-1 truncate text-sm text-muted">{user?.email}</p></div>{user?.emailVerified ? <span className="inline-flex items-center gap-1 rounded-full bg-trust px-3 py-1 text-xs font-semibold text-primary"><ShieldCheck size={14} aria-hidden="true" />Email verified</span> : null}</div><div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm sm:grid-cols-2"><p className="flex items-center gap-2 text-muted"><MapPin size={16} className="shrink-0 text-primary" aria-hidden="true" />{address.area || address.city ? [address.area, address.city].filter(Boolean).join(', ') : 'No delivery location saved'}</p><p className="flex items-center gap-2 text-muted"><span className="font-semibold text-ink">M-PESA</span>{address.phone || 'No number saved'}</p></div></Panel>
+      <div className="mb-4 grid grid-cols-3 gap-2"><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('activeOrders')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{activeOrders}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">Protected value</p><p className="mt-1 break-words font-display text-sm font-bold tabular-nums sm:text-xl">{formatKes(orders.filter((order) => ['funds_held', 'payment_confirmed', 'preparing', 'out_for_delivery', 'delivered'].includes(order.status)).reduce((sum, order) => sum + order.amountKes, 0))}</p></Panel><Panel className="p-3 text-center"><p className="text-xs text-muted">{t('openDisputes')}</p><p className="mt-1 font-display text-xl font-bold tabular-nums">{openDisputes}</p></Panel></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Panel>
           <h2 className="font-display text-lg font-bold">{t('account')}</h2>
@@ -734,8 +785,9 @@ export function ProfilePage() {
           </Panel>
         ) : null}
         <Panel><h2 className="font-display text-lg font-bold">{t('orderPaymentUnavailable')}</h2><p className="mt-2 text-sm leading-6 text-muted">{t('orderPaymentUnavailableBody')}</p></Panel>
-        <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link><button type="button" disabled={signingOut} onClick={signOut} className="mt-2 block min-h-11 text-sm text-alert-ink underline disabled:opacity-50">{signingOut ? t('pleaseWait') : t('signOut')}</button>{error ? <p role="alert" className="text-sm text-alert-ink">{error}</p> : null}</Panel>
+        <Panel><h2 className="font-display text-lg font-bold">{t('orders')}</h2><Link to="/orders" className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline">View order history</Link></Panel>
       </div>
+      <Panel className="mt-4"><h2 className="font-display text-lg font-bold">Security &amp; account</h2><p className="mt-2 text-sm text-muted">Manage your sign-in session and account access.</p><button type="button" disabled={signingOut} onClick={signOut} className="mt-3 inline-flex min-h-11 items-center rounded-control border border-alert-ink/20 px-4 text-sm font-semibold text-alert-ink hover:bg-alert disabled:opacity-50">{signingOut ? t('pleaseWait') : t('signOut')}</button>{error ? <p role="alert" className="mt-2 text-sm text-alert-ink">{error}</p> : null}</Panel>
     </div>
   )
 }

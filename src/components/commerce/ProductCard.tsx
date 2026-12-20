@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Heart, Minus, Plus } from 'lucide-react'
+import { Check, Heart, Minus, Plus } from 'lucide-react'
 import type { Product } from '@/data/catalog'
 import { Skeleton } from '@/components/ui/Feedback'
 import { Price } from '@/components/commerce/Price'
 import { VendorMarks } from '@/components/trust/TrustMarks'
-import { useApp, useLocaleText } from '@/store/AppState'
+import { useApp, useLocaleText, useT } from '@/store/AppState'
 import { formatKes } from '@/lib/format'
 
 export function ProductImage({ src, alt }: { src: string; alt: string }) {
@@ -26,6 +26,7 @@ export function ProductImage({ src, alt }: { src: string; alt: string }) {
 
 export function ProductCard({ product }: { product: Product }) {
   const text = useLocaleText()
+  const t = useT()
   const { vendorProfiles, vendors, listings, cart, addToCart, setCartQuantity } = useApp()
   const vendor = vendorProfiles[product.vendorId]
   const line = cart.find((item) => item.productId === product.id)
@@ -36,6 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
       ? (product.qualityGrades ?? []).some((grade) => grade.stock > 0)
       : product.stock > 0)
   const [wishlist, setWishlist] = useState(false)
+  const [justAdded, setJustAdded] = useState(false)
   return (
     <article className="glass-panel group relative overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30">
       <Link to={`/products/${product.id}`} aria-label={text(product.name)}>
@@ -78,11 +80,21 @@ export function ProductCard({ product }: { product: Product }) {
             <button type="button" aria-label="Increase quantity" onClick={() => setCartQuantity(product.id, quantity + 1)} disabled={quantity >= product.stock} className="grid h-9 w-9 place-items-center rounded-control text-primary disabled:opacity-40"><Plus size={16} /></button>
           </div>
         ) : (
-          <button type="button" onClick={() => addToCart(product.id)} disabled={!available} className="tactile-btn mt-3 h-11 w-full rounded-control bg-brand px-3 text-sm font-semibold text-on-brand disabled:opacity-40">
-            Add to cart
+          <button type="button" onClick={() => { if (addToCart(product.id) === 'added') { setJustAdded(true); window.setTimeout(() => setJustAdded(false), 1400) } }} disabled={!available} className="tactile-btn mt-3 h-11 w-full rounded-control bg-brand px-3 text-sm font-semibold text-on-brand disabled:opacity-40">
+            {justAdded ? <><Check size={16} className="mr-1" aria-hidden="true" />{t('added')}</> : t('addToCart')}
           </button>
         )}
       </div>
     </article>
   )
+}
+
+export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
+  return <div role="status" aria-label="Loading products" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+    {Array.from({ length: count }, (_, index) => <div key={index} className="glass-skeleton-card">
+      <Skeleton className="aspect-square" />
+      <div className="space-y-3 p-4"><Skeleton className="h-4 w-4/5 rounded" /><Skeleton className="h-4 w-2/5 rounded" /><Skeleton className="h-3 w-3/5 rounded" /><Skeleton className="mt-2 h-11 w-full rounded-control" /></div>
+    </div>)}
+    <span className="sr-only">Loading listings…</span>
+  </div>
 }

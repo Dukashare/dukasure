@@ -96,10 +96,12 @@ export function BuyerHome() {
             const ratedProducts = products.filter((product) => product.vendorId === vendor.id && product.reviewCount > 0)
             const ratingCount = ratedProducts.reduce((sum, product) => sum + product.reviewCount, 0)
             const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
-            return <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
-              <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
+            const shopListings = products.filter((product) => product.vendorId === vendor.id && listings[product.id]?.status === 'approved')
+            return <Link key={vendor.id} to={`/vendors/${vendor.id}`} aria-label={`Visit ${vendor.name} shop`} className="glass-panel group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-display text-lg font-bold">{vendor.name}</h3><p className="mt-1 inline-flex items-center gap-1 text-sm text-muted"><MapPin size={14} aria-hidden="true" />{vendor.city}</p></div><VerifiedMark compact /></div>
               {averageRating !== null ? <p className="mt-3 inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2.5 py-1 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} <span className="font-normal">· {ratingCount} {t('reviews').toLocaleLowerCase()}</span></p> : null}
-              <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
+              <p className="mt-3 line-clamp-2 flex-1 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
+              <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs"><span className="text-muted">{shopListings.length} {t('sellerListings').toLocaleLowerCase()}</span><span className="inline-flex items-center gap-1 font-semibold text-primary">Visit shop <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span></div>
               {vendor.trustScore != null ? <div className="mt-3"><TrustScore score={vendor.trustScore} /></div> : null}
             </Link>
           })}
@@ -391,16 +393,23 @@ export function VendorProfilePage() {
   const vendorReviews = listings.flatMap((product) => product.reviews.filter((review) => review.verifiedPurchase).map((review) => ({ product, review })))
   const returnPolicies = listings.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.returnConditions.en || grade.returnConditions.sw).map((grade) => ({ product, grade })))
   return (
-    <div>
-      <PageTitle title={vendor.name} description={text(vendor.bio)} />
-      <div className="grid gap-4 md:grid-cols-[1fr_19rem]">
-        <Panel>
-          <div className="flex flex-wrap items-center gap-3">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
-          {vendor.city ? <p className="mt-5 text-sm text-muted">{vendor.city}</p> : null}
-          <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-line bg-[var(--glass-control)] px-3 py-1.5 text-xs font-medium">{listings.length} {t('sellerListings').toLocaleLowerCase()}</span>{averageRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-3 py-1.5 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} · {ratingCount} {t('reviews').toLocaleLowerCase()}</span> : null}</div>
-          {!verified ? <Banner tone="alert" title={t('pendingReview')}>{states[vendor.id]?.note || 'Identity and business details are still being reviewed.'}</Banner> : null}
-        </Panel>
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <Panel className="overflow-hidden p-0">
+        <div className="h-2 bg-gradient-to-r from-primary via-accent to-trust" aria-hidden="true" />
+        <div className="grid gap-5 p-5 sm:p-7 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
+            <h1 className="mt-4 break-words font-display text-3xl font-bold tracking-tight sm:text-4xl">{vendor.name}</h1>
+            {vendor.city ? <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted"><MapPin size={15} aria-hidden="true" />{vendor.city}</p> : null}
+            {text(vendor.bio) ? <p className="mt-4 max-w-3xl text-sm leading-6 text-muted">{text(vendor.bio)}</p> : null}
+          </div>
+          <div className="flex flex-wrap gap-2 md:max-w-64 md:justify-end">
+            <div className="min-w-28 rounded-2xl border border-line bg-[var(--glass-control)] px-4 py-3"><p className="font-display text-xl font-bold tabular-nums">{listings.length}</p><p className="mt-0.5 text-xs text-muted">{t('sellerListings')}</p></div>
+            {averageRating !== null ? <div className="min-w-28 rounded-2xl border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-4 py-3"><p className="inline-flex items-center gap-1 font-display text-xl font-bold tabular-nums text-gold-ink"><Star size={16} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)}</p><p className="mt-0.5 text-xs text-gold-ink">{ratingCount} {t('reviews').toLocaleLowerCase()}</p></div> : null}
+          </div>
+        </div>
+        {!verified ? <div className="px-5 pb-5 sm:px-7 sm:pb-7"><Banner tone="alert" title={t('pendingReview')}>{states[vendor.id]?.note || 'Identity and business details are still being reviewed.'}</Banner></div> : null}
+      </Panel>
       <section className="mt-8">
         <div className="scroll-row mb-4 flex gap-1 overflow-x-auto rounded-full border border-line bg-[var(--glass-control)] p-1" role="tablist" aria-label="Seller content">
           {([['all', 'All products'], ['top', 'Top rated'], ['reviews', 'Reviews'], ['returns', 'Return policy']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={vendorTab === value} onClick={() => setVendorTab(value)} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold ${vendorTab === value ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{label}</button>)}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Heart, Minus, Plus } from 'lucide-react'
+import { ArrowRight, Check, Heart, MapPin, Minus, Plus } from 'lucide-react'
 import type { Product } from '@/data/catalog'
 import { Skeleton } from '@/components/ui/Feedback'
 import { Price } from '@/components/commerce/Price'
@@ -67,9 +67,10 @@ export function ProductCard({ product }: { product: Product }) {
           })() : <Price amount={product.priceKes} />}
         </div>
         {vendor ? (
-          <div className="mt-2 truncate">
-            <VendorMarks vendor={vendor} compact />
-          </div>
+          <Link to={`/vendors/${vendor.id}`} aria-label={`Visit ${vendor.name} shop`} className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line bg-[var(--glass-control)] px-3 py-2 transition-colors hover:border-primary/40 hover:bg-soft">
+            <span className="min-w-0"><span className="block truncate text-xs font-semibold">{vendor.name}</span>{vendor.city ? <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-muted"><MapPin size={11} aria-hidden="true" />{vendor.city}</span> : null}</span>
+            <span className="flex shrink-0 flex-col items-end gap-1"><VendorMarks vendor={vendor} compact /><ArrowRight size={14} className="text-primary" aria-hidden="true" /></span>
+          </Link>
         ) : null}
         {product.gradingEnabled ? (
           <Link to={`/products/${product.id}`} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-control bg-brand px-3 text-sm font-semibold text-on-brand">Choose a grade</Link>

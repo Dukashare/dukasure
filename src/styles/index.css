@@ -9,9 +9,9 @@
   --color-overlay: #080b31;
   --color-accent: #D49B2A;
   --color-gold-ink: #9A6B16;
-  --color-canvas: #f5f6fa;
-  --color-ink: #25283a;
-  --color-muted: #686c7b;
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
   --color-trust: #e8eaf5;
   --color-alert: #fce8e5;
   --color-alert-ink: #8f3a32;
@@ -35,47 +35,75 @@
 }
 
 :root {
-  --surface-highlight: rgba(255, 255, 255, 0.4);
-  --surface-shadow: rgba(37, 43, 41, 0.06);
-  --skeleton-highlight: rgba(255, 255, 255, 0.52);
+  --ds-bg: #f8fafc;
+  --ds-glass-bg: rgba(255, 255, 255, 0.75);
+  --ds-glass-border: rgba(255, 255, 255, 0.85);
+  --ds-glass-inset: rgba(255, 255, 255, 0.90);
+  --ds-glass-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.06);
+  --ds-text-primary: #0f172a;
+  --ds-text-secondary: #475569;
+  --ds-gold: #d49b2a;
+  --ds-gold-text: #9a6b16;
+  --ds-gold-soft: rgba(212, 155, 42, 0.12);
+  --ds-gold-rim: rgba(212, 155, 42, 0.35);
+  --ds-skeleton-a: rgba(15, 23, 42, 0.04);
+  --ds-skeleton-b: rgba(15, 23, 42, 0.08);
+  --surface-highlight: var(--ds-glass-inset);
+  --surface-shadow: rgba(15, 23, 42, 0.06);
+  --skeleton-highlight: var(--ds-skeleton-b);
   --floating-surface: rgba(255, 255, 255, 0.88);
-  --glass-surface: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  --glass-surface: var(--ds-glass-bg);
   --glass-control: color-mix(in srgb, var(--color-input) 88%, transparent);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-primary: #b7c0ff;
-  --color-primary-pressed: #c9cfff;
-  --color-brand: #b7c0ff;
-  --color-accent: #D49B2A;
-  --color-gold-ink: #e8bd68;
-  --color-brand-pressed: #c9cfff;
-  --color-on-brand: #181a32;
-  --color-overlay: #090b18;
-  --color-canvas: #1b1d26;
-  --color-ink: #e7e8ee;
-  --color-muted: #b1b5c3;
-  --color-trust: #30364a;
-  --color-alert: #422b32;
-  --color-alert-ink: #f3aaa2;
-  --color-surface: #252832;
-  --color-elevated: #2b2f3b;
-  --color-input: #20232d;
-  --color-line: #454a58;
-  --color-control-line: #747a8a;
-  --color-soft: #30343f;
-  --color-success: #9bddb0;
-  --color-success-surface: #263d33;
-  --color-warning: #ffd28b;
-  --color-warning-surface: #453922;
-  --color-info: #a9caff;
-  --color-info-surface: #293a52;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
-  --surface-highlight: rgba(255, 255, 255, 0.07);
-  --surface-shadow: rgba(0, 0, 0, 0.24);
-  --skeleton-highlight: rgba(255, 255, 255, 0.08);
-  --floating-surface: rgba(37, 40, 50, 0.92);
+  --ds-bg: #090e1a;
+  --ds-glass-bg: rgba(17, 24, 39, 0.68);
+  --ds-glass-border: rgba(255, 255, 255, 0.12);
+  --ds-glass-inset: rgba(255, 255, 255, 0.16);
+  --ds-glass-shadow: 0 8px 32px -6px rgba(0, 0, 0, 0.45);
+  --ds-text-primary: #f8fafc;
+  --ds-text-secondary: #94a3b8;
+  --ds-gold: #e0ad42;
+  --ds-gold-text: #f0c66b;
+  --ds-gold-soft: rgba(224, 173, 66, 0.14);
+  --ds-gold-rim: rgba(224, 173, 66, 0.40);
+  --ds-skeleton-a: rgba(255, 255, 255, 0.04);
+  --ds-skeleton-b: rgba(255, 255, 255, 0.09);
+  --color-primary: #f8fafc;
+  --color-primary-pressed: #e2e8f0;
+  --color-brand: #f8fafc;
+  --color-brand-pressed: #e2e8f0;
+  --color-on-brand: #0f172a;
+  --color-accent: var(--ds-gold);
+  --color-gold-ink: var(--ds-gold-text);
+  --color-overlay: #090e1a;
+  --color-canvas: var(--ds-bg);
+  --color-ink: var(--ds-text-primary);
+  --color-muted: var(--ds-text-secondary);
+  --color-trust: #1e293b;
+  --color-alert: #3b1f27;
+  --color-alert-ink: #f4a7ad;
+  --color-surface: #111827;
+  --color-elevated: #1e293b;
+  --color-input: #111827;
+  --color-line: rgba(255, 255, 255, 0.14);
+  --color-control-line: #64748b;
+  --color-soft: var(--ds-skeleton-a);
+  --color-success: #86efac;
+  --color-success-surface: #143225;
+  --color-warning: #f0c66b;
+  --color-warning-surface: var(--ds-gold-soft);
+  --color-info: #93c5fd;
+  --color-info-surface: #172b46;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --surface-highlight: var(--ds-glass-inset);
+  --surface-shadow: rgba(0, 0, 0, 0.3);
+  --skeleton-highlight: var(--ds-skeleton-b);
+  --floating-surface: rgba(17, 24, 39, 0.92);
+  --glass-surface: var(--ds-glass-bg);
+  --glass-control: rgba(17, 24, 39, 0.86);
 }
 
 @keyframes fadeIn {
@@ -196,33 +224,39 @@ html.theme-transition body :where(*) {
 
 .glass-panel,
 .glass-header {
-  border-color: color-mix(in srgb, var(--color-line) 72%, transparent);
+  border-color: var(--ds-glass-border);
   background: var(--glass-surface);
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 4px 24px -4px rgba(15, 23, 42, 0.06), 0 8px 20px var(--surface-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--ds-glass-inset), var(--ds-glass-shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .glass-skeleton-card {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-line) 72%, transparent);
+  border: 1px solid var(--ds-glass-border);
   border-radius: var(--radius-card);
   background: var(--glass-surface);
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 4px 24px -4px rgba(15, 23, 42, 0.06);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--ds-glass-inset), var(--ds-glass-shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .desktop-nav-pill {
   background: var(--glass-surface);
   border-color: color-mix(in srgb, var(--color-line) 74%, white 26%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 16px var(--surface-shadow);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .hero-glass {
+  --color-on-brand: #ffffff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 40px -18px rgba(3, 5, 31, 0.38);
+}
+
+html[data-theme="dark"] .hero-glass {
+  background-color: #1e293b;
+  border: 1px solid var(--ds-glass-border);
 }
 
 .shopper-menu-backdrop {
@@ -250,26 +284,32 @@ html.theme-transition body :where(*) {
 }
 
 .glass-header {
-  background: color-mix(in srgb, var(--color-canvas) 76%, transparent);
+  background: color-mix(in srgb, var(--ds-bg) 75%, transparent);
   border-bottom-color: color-mix(in srgb, var(--color-brand) 7%, transparent);
   box-shadow: inset 0 1px 0 var(--surface-highlight), 0 5px 18px var(--surface-shadow);
 }
 
 @supports not (backdrop-filter: blur(1px)) {
   .glass-panel,
-  .glass-header {
-    background: var(--color-surface);
+  .glass-header,
+  .desktop-nav-pill,
+  .floating-bar {
+    background: var(--ds-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-panel,
-  .glass-header {
-    background: var(--color-surface);
+  .glass-header,
+  .desktop-nav-pill,
+  .floating-bar {
+    background: var(--ds-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .glass-skeleton-card { background: var(--color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-skeleton-card { background: var(--ds-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 @media (max-width: 639px) {
@@ -336,13 +376,13 @@ select {
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: var(--color-soft);
+  background: var(--ds-skeleton-a);
 }
 .skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--skeleton-highlight);
+  background: var(--ds-skeleton-b);
   opacity: 0.35;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -391,3 +431,12 @@ select {
 
 /* Cart count pop */
 .cart-pop { animation: scaleIn 0.25s ease-out; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .desktop-nav-pill,
+  .floating-bar {
+    background: var(--ds-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

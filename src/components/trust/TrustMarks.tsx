@@ -14,13 +14,13 @@ export function VerifiedMark({ compact = false }: { compact?: boolean }) {
 
 export function PendingMark() {
   const t = useT()
-  return <span className="inline-flex rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2 py-1 text-xs font-medium text-gold-ink">{t('pendingReview')}</span>
+  return <span className="inline-flex rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2 py-1 text-xs font-medium text-gold-ink">{t('pendingReview')}</span>
 }
 
 export function TrustScore({ score }: { score: number }) {
   const t = useT()
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2 py-1 text-xs font-medium text-gold-ink">
+    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2 py-1 text-xs font-medium text-gold-ink">
       {t('trustScore')}
       <span className="font-display tabular-nums">{score}</span>
     </span>

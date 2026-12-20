@@ -16,6 +16,6 @@
   root.classList.toggle('dark', root.dataset.theme === 'dark')
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     'content',
-    root.dataset.theme === 'dark' ? '#090E1A' : '#080B31',
+    root.dataset.theme === 'dark' ? '#090E1A' : '#F8FAFC',
   )
 })()

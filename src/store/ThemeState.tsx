@@ -65,7 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setTheme(nextTheme)
 
       const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      themeColor?.setAttribute('content', nextTheme === 'dark' ? '#090E1A' : '#080B31')
+      themeColor?.setAttribute('content', nextTheme === 'dark' ? '#090E1A' : '#F8FAFC')
     }
 
     applyTheme()

@@ -76,7 +76,7 @@ export function BuyerHome() {
           <Link to="/explore" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Explore the marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
       </section>
-      <div className="-mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-[#D49B2A]/25 bg-[#D49B2A]/[0.08] px-3 py-2 text-xs font-semibold text-gold-ink sm:mx-3"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified sellers</span><span aria-hidden="true">·</span><span>M-PESA STK Push</span><span aria-hidden="true">·</span><span>72h dispute window after delivery</span></div>
+      <div className="-mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-3 py-2 text-xs font-semibold text-gold-ink sm:mx-3"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified sellers</span><span aria-hidden="true">·</span><span>M-PESA STK Push</span><span aria-hidden="true">·</span><span>72h dispute window after delivery</span></div>
 
       <section aria-label={t('products')}>
         <div className="mb-4 flex items-end justify-between gap-3">
@@ -98,7 +98,7 @@ export function BuyerHome() {
             const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
             return <Link key={vendor.id} to={`/vendors/${vendor.id}`} className="glass-panel rounded-2xl border border-line bg-surface p-4 shadow-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40">
               <div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{vendor.name}</h3><p className="mt-1 text-sm text-muted">{vendor.city}</p></div><VerifiedMark compact /></div>
-              {averageRating !== null ? <p className="mt-3 inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2.5 py-1 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} <span className="font-normal">· {ratingCount} {t('reviews').toLocaleLowerCase()}</span></p> : null}
+              {averageRating !== null ? <p className="mt-3 inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2.5 py-1 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} <span className="font-normal">· {ratingCount} {t('reviews').toLocaleLowerCase()}</span></p> : null}
               <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted">{text(vendor.bio)}</p>
               {vendor.trustScore != null ? <div className="mt-3"><TrustScore score={vendor.trustScore} /></div> : null}
             </Link>
@@ -350,7 +350,7 @@ export function ProductPage() {
           <Link to={`/vendors/${vendor.id}`} className="glass-panel mt-4 block rounded-card border border-line bg-surface p-4 hover:bg-soft">
             <span className="flex items-center justify-between gap-2"><span className="text-xs text-muted">{t('vendor')}</span>{verified ? <VerifiedMark compact /> : <PendingMark />}</span>
             <span className="mt-2 flex items-center justify-between gap-2 font-semibold">{vendor.name}<ArrowRight size={16} aria-hidden="true" /></span>
-            <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">{vendor.city}{vendorRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-2 py-1 text-xs font-semibold text-gold-ink"><Star size={12} className="fill-accent text-accent" aria-hidden="true" />{vendorRating.toFixed(1)} · {vendorReviewCount} {t('reviews').toLocaleLowerCase()}</span> : null}</span>
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">{vendor.city}{vendorRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-2 py-1 text-xs font-semibold text-gold-ink"><Star size={12} className="fill-accent text-accent" aria-hidden="true" />{vendorRating.toFixed(1)} · {vendorReviewCount} {t('reviews').toLocaleLowerCase()}</span> : null}</span>
           </Link>
           <p className="mt-4 rounded-control bg-soft p-3 text-sm leading-6">{t('orderPaymentUnavailableBody')}</p>
           {!available ? <Banner tone="alert" title={!verified ? t('checkoutClosed') : currentProduct.stock < 1 ? t('outOfStock') : t('listingUnavailable')}>{!verified ? vendors[vendor.id]?.note || 'Seller verification is pending.' : null}</Banner> : null}
@@ -397,7 +397,7 @@ export function VendorProfilePage() {
         <Panel>
           <div className="flex flex-wrap items-center gap-3">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
           {vendor.city ? <p className="mt-5 text-sm text-muted">{vendor.city}</p> : null}
-          <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-line bg-[var(--glass-control)] px-3 py-1.5 text-xs font-medium">{listings.length} {t('sellerListings').toLocaleLowerCase()}</span>{averageRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[#D49B2A]/35 bg-[#D49B2A]/10 px-3 py-1.5 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} · {ratingCount} {t('reviews').toLocaleLowerCase()}</span> : null}</div>
+          <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full border border-line bg-[var(--glass-control)] px-3 py-1.5 text-xs font-medium">{listings.length} {t('sellerListings').toLocaleLowerCase()}</span>{averageRating !== null ? <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] px-3 py-1.5 text-xs font-semibold text-gold-ink"><Star size={13} className="fill-accent text-accent" aria-hidden="true" />{averageRating.toFixed(1)} · {ratingCount} {t('reviews').toLocaleLowerCase()}</span> : null}</div>
           {!verified ? <Banner tone="alert" title={t('pendingReview')}>{states[vendor.id]?.note || 'Identity and business details are still being reviewed.'}</Banner> : null}
         </Panel>
       </div>
@@ -717,7 +717,7 @@ export function OrderDetailPage() {
             ) : null}
             {order.status === 'pending_payment' ? <div className="mt-4"><Banner tone="alert" title={t('orderPaymentUnavailable')}>{t('orderPaymentUnavailableBody')}</Banner></div> : null}
             {order.status === 'cancelled' ? <div className="mt-4"><Banner>{t('orderCancelled')}</Banner></div> : null}
-            {order.status === 'disputed' ? <div className="mt-4 rounded-card border border-[#D49B2A]/35 bg-[#D49B2A]/10 p-4 text-sm text-gold-ink"><p className="font-semibold">Dispute submitted · funds protected</p><p className="mt-1">DukaSure review is the next step. The order remains on hold while the case is reviewed.</p></div> : null}
+            {order.status === 'disputed' ? <div className="mt-4 rounded-card border border-[var(--ds-gold-rim)] bg-[var(--ds-gold-soft)] p-4 text-sm text-gold-ink"><p className="font-semibold">Dispute submitted · funds protected</p><p className="mt-1">DukaSure review is the next step. The order remains on hold while the case is reviewed.</p></div> : null}
           </Panel>
           <Panel>
             <h2 className="font-display text-lg font-bold">{t('deliveryAddress')}</h2>

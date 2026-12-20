@@ -48,7 +48,7 @@ export function ProductCard({ product }: { product: Product }) {
         aria-label={wishlist ? 'Remove from saved items' : 'Save item'}
         aria-pressed={wishlist}
         onClick={() => toggleSavedProduct(product.id)}
-        className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full border border-white/60 bg-white/70 text-primary shadow-sm backdrop-blur-md"
+        className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full border border-line bg-[var(--glass-control)] text-primary shadow-sm backdrop-blur-md"
       >
         <Heart size={18} fill={wishlist ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>

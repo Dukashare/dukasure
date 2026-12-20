@@ -238,7 +238,7 @@ function NavItemLink({ item }: { item: NavItem }) {
     <NavLink
       to={item.to}
       end={item.end}
-      className={({ isActive }) => `flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all duration-200 ${isActive ? 'bg-trust text-primary shadow-card ring-1 ring-white/70' : 'text-muted hover:bg-soft hover:text-ink'}`}
+      className={({ isActive }) => `flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all duration-200 ${isActive ? 'bg-trust text-primary shadow-card ring-1 ring-[var(--ds-glass-border)]' : 'text-muted hover:bg-soft hover:text-ink'}`}
     >
       <Icon size={17} aria-hidden="true" />
       {t(item.label as Parameters<typeof t>[0])}

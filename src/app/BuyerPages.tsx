@@ -381,7 +381,8 @@ export function VendorProfilePage() {
   const { products, vendors: states, vendorProfiles, catalogLoading } = useApp()
   const text = useLocaleText()
   const t = useT()
-  const [vendorTab, setVendorTab] = useState<'all' | 'top' | 'reviews' | 'returns'>('all')
+  const date = useDateFormatter()
+  const [vendorTab, setVendorTab] = useState<'all' | 'top' | 'reviews' | 'policies'>('all')
   const vendor = vendorId ? vendorProfiles[vendorId] : undefined
   if (!vendor && catalogLoading) return <div role="status" aria-label="Loading seller profile" className="mx-auto max-w-5xl grid gap-4 md:grid-cols-[1fr_19rem]"><div className="glass-skeleton-card space-y-4 p-5"><Skeleton className="h-7 w-2/5 rounded" /><Skeleton className="h-5 w-1/3 rounded" /><Skeleton className="h-20 w-full rounded" /></div><div className="glass-skeleton-card p-5"><Skeleton className="h-28 w-full rounded" /></div></div>
   if (!vendor) return <EmptyState title="Seller not found" body="This seller profile is not available." illustration={<DoodlePackage className="text-primary mx-auto mb-3" />} />
@@ -392,16 +393,23 @@ export function VendorProfilePage() {
   const averageRating = ratingCount ? ratedProducts.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount : null
   const vendorReviews = listings.flatMap((product) => product.reviews.filter((review) => review.verifiedPurchase).map((review) => ({ product, review })))
   const returnPolicies = listings.flatMap((product) => (product.qualityGrades ?? []).filter((grade) => grade.returnConditions.en || grade.returnConditions.sw).map((grade) => ({ product, grade })))
+  const shopCategories = [...new Set(listings.map((product) => product.category))]
+  const initials = vendor.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase()
   return (
     <div className="mx-auto max-w-6xl">
       <Panel className="overflow-hidden p-0">
-        <div className="h-2 bg-gradient-to-r from-primary via-accent to-trust" aria-hidden="true" />
+        <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-trust/70 px-5 py-4 sm:px-7" aria-hidden="true" />
         <div className="grid gap-5 p-5 sm:p-7 md:grid-cols-[1fr_auto] md:items-center">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
-            <h1 className="mt-4 break-words font-display text-3xl font-bold tracking-tight sm:text-4xl">{vendor.name}</h1>
-            {vendor.city ? <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted"><MapPin size={15} aria-hidden="true" />{vendor.city}</p> : null}
-            {text(vendor.bio) ? <p className="mt-4 max-w-3xl text-sm leading-6 text-muted">{text(vendor.bio)}</p> : null}
+          <div className="flex min-w-0 items-start gap-4">
+            <div role="img" aria-label={`${vendor.name} initials`} className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-white/80 bg-brand text-xl font-bold text-on-brand shadow-[0_1px_0_rgba(255,255,255,0.7)] ring-1 ring-line sm:h-20 sm:w-20 sm:text-2xl">{initials}</div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">{verified ? <VerifiedMark /> : <PendingMark />}{verified && vendor.trustScore != null ? <TrustScore score={vendor.trustScore} /> : null}</div>
+              <h1 className="mt-3 break-words font-display text-3xl font-bold tracking-tight sm:text-4xl">{vendor.name}</h1>
+              {shopCategories.length ? <div className="mt-2 flex flex-wrap gap-1.5">{shopCategories.map((category) => <span key={category} className="rounded-full border border-line bg-[var(--glass-control)] px-2.5 py-1 text-xs font-medium"><CategoryName category={category} /></span>)}</div> : null}
+              {vendor.city ? <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted"><MapPin size={15} aria-hidden="true" />{vendor.city}</p> : null}
+              {text(vendor.bio) ? <p className="mt-3 line-clamp-2 max-w-3xl text-sm leading-6 text-muted">{text(vendor.bio)}</p> : null}
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">{vendor.since ? <span>Selling on DukaSure since {vendor.since}</span> : null}<span className="inline-flex items-center gap-1"><ShieldCheck size={13} aria-hidden="true" />M-PESA STK Push supported</span></div>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2 md:max-w-64 md:justify-end">
             <div className="min-w-28 rounded-2xl border border-line bg-[var(--glass-control)] px-4 py-3"><p className="font-display text-xl font-bold tabular-nums">{listings.length}</p><p className="mt-0.5 text-xs text-muted">{t('sellerListings')}</p></div>
@@ -412,12 +420,12 @@ export function VendorProfilePage() {
       </Panel>
       <section className="mt-8">
         <div className="scroll-row mb-4 flex gap-1 overflow-x-auto rounded-full border border-line bg-[var(--glass-control)] p-1" role="tablist" aria-label="Seller content">
-          {([['all', 'All products'], ['top', 'Top rated'], ['reviews', 'Reviews'], ['returns', 'Return policy']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={vendorTab === value} onClick={() => setVendorTab(value)} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold ${vendorTab === value ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{label}</button>)}
+          {([['all', 'All Products'], ['top', 'Top Rated'], ['reviews', 'Reviews'], ['policies', 'Policies']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={vendorTab === value} onClick={() => setVendorTab(value)} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold ${vendorTab === value ? 'bg-surface text-primary shadow-card' : 'text-muted'}`}>{label}</button>)}
         </div>
         {vendorTab === 'all' ? <ProductGrid items={listings} /> : null}
         {vendorTab === 'top' ? <ProductGrid items={[...listings].filter((product) => product.reviewCount > 0).sort((a, b) => b.rating - a.rating)} /> : null}
-        {vendorTab === 'reviews' ? vendorReviews.length ? <div className="grid gap-3 sm:grid-cols-2">{vendorReviews.map(({ product, review }) => <Panel key={`${product.id}-${review.id}`}><div className="flex items-center justify-between gap-2"><span className="font-semibold">{review.author}</span><span className="inline-flex items-center gap-1 text-sm text-gold-ink"><Star size={14} className="fill-accent text-accent" aria-hidden="true" />{review.rating}</span></div><p className="mt-1 text-xs text-muted">{text(product.name)} · {t('verifiedPurchase')}</p><p className="mt-3 text-sm leading-6 text-muted">{review.language ? review.text[review.language] : text(review.text)}</p></Panel>)}</div> : <EmptyState title={t('noReviews')} body="Verified buyer reviews for this shop will appear here." /> : null}
-        {vendorTab === 'returns' ? returnPolicies.length ? <div className="space-y-3">{returnPolicies.map(({ product, grade }) => <Panel key={`${product.id}-${grade.id}`}><p className="font-semibold">{text(product.name)} · {grade.name}</p><p className="mt-2 text-sm leading-6 text-muted">{text(grade.returnConditions)}</p></Panel>)}</div> : <Panel><h2 className="font-semibold">Return information</h2><p className="mt-2 text-sm leading-6 text-muted">Return terms are shown on each listing when the seller provides them. No shop-wide return policy has been published.</p></Panel> : null}
+        {vendorTab === 'reviews' ? vendorReviews.length ? <div className="grid gap-3 sm:grid-cols-2">{vendorReviews.map(({ product, review }) => <Panel key={`${product.id}-${review.id}`}><div className="flex gap-3">{product.image ? <img src={product.image} alt={text(product.name)} className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-soft text-[10px] text-muted">No image</span>}<div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="truncate font-semibold">{review.author}</span><span className="inline-flex shrink-0 items-center gap-1 text-sm text-gold-ink"><Star size={14} className="fill-accent text-accent" aria-hidden="true" />{review.rating}</span></div><p className="mt-1 line-clamp-1 text-xs text-muted">{text(product.name)}</p><span className="mt-2 inline-flex rounded-full bg-trust px-2 py-0.5 text-[10px] font-medium text-primary">{t('verifiedPurchase')}</span></div></div><p className="mt-3 text-sm leading-6 text-muted">{review.language ? review.text[review.language] : text(review.text)}</p><p className="mt-2 text-xs text-muted">{date(review.date)}</p></Panel>)}</div> : <EmptyState title={t('noReviews')} body="Verified buyer reviews for this shop will appear here." /> : null}
+        {vendorTab === 'policies' ? returnPolicies.length ? <div className="space-y-3">{returnPolicies.map(({ product, grade }) => <Panel key={`${product.id}-${grade.id}`}><p className="font-semibold">{text(product.name)} · {grade.name}</p><p className="mt-2 text-sm leading-6 text-muted">{text(grade.returnConditions)}</p></Panel>)}</div> : <Panel><h2 className="font-semibold">Shop policies</h2><p className="mt-2 text-sm leading-6 text-muted">Return terms are shown on product listings when the seller provides them. No shop-wide return policy has been published.</p></Panel> : null}
       </section>
     </div>
   )
